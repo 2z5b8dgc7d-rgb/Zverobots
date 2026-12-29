@@ -6,98 +6,178 @@
 <title>Зверодар</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#173f3a;--card:#f4f7e8;--ink:#132b28;--sun:#ffd23f;--hp:#e8555a}
+:root{--sea:#1d3f5e;--deep:#10263b;--paper:#efe3bf;--line:#8a6a32;--ink:#2b2112;--sun:#f2c14e;--hp:#3f9b45}
 *{box-sizing:border-box}
-body{margin:0 auto;padding:16px;background:var(--bg);color:var(--card);font:16px system-ui,sans-serif;max-width:480px}
-h1{margin:0;font-size:28px}
-.mon{background:var(--card);color:var(--ink);border-radius:20px 20px 60px 20px;padding:10px;margin:8px 0;display:flex;gap:10px;align-items:center}
-.mon svg{width:96px;height:96px;flex:none}
+body{margin:0 auto;padding:56px 10px 80px;max-width:480px;min-height:100vh;background:var(--deep);color:var(--ink);font:15px Verdana,system-ui,sans-serif}
+header,nav{position:fixed;left:0;right:0;max-width:480px;margin:auto;display:flex;background:var(--sea);z-index:2}
+header{top:0;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:3px solid var(--sun);color:var(--paper)}
+header b{font:bold 22px Georgia,serif}
+nav{bottom:0;padding:6px;gap:6px;border-top:3px solid var(--sun)}
+#app{background:var(--paper);border:3px double var(--line);border-radius:8px;padding:10px}
+h2,h3{margin:8px 0;padding:6px 10px;background:var(--sea);color:var(--paper);border-radius:4px;font:bold 17px Georgia,serif}
+p{margin:8px 0}
+.scene{display:block;width:100%;border:2px solid var(--line);border-radius:6px}
+.mon{background:#fbf4dc;border:2px solid var(--line);border-radius:6px;padding:8px;margin:8px 0;display:flex;gap:8px;align-items:center}
+.mon svg{width:118px;height:118px;flex:none}
 .mon div{flex:1}
-.bar{height:10px;background:#cdd5c0;border-radius:5px;overflow:hidden;margin-top:6px}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 4px;background:linear-gradient(#a9d8f0 55%,#8bb85a 55%);border:2px solid var(--line);border-radius:6px}
+.arena .mon{flex-direction:column;text-align:center;font-size:13px;min-width:0}
+.arena .mon div{width:100%}
+.arena .me svg{transform:scaleX(-1)}
+.bar{height:10px;background:#d8ccaa;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:5px}
 .bar b{display:block;height:100%;background:var(--hp)}
-button{width:100%;padding:14px;margin-top:8px;border:0;border-radius:12px;background:var(--sun);color:var(--ink);font:600 16px system-ui}
+button{width:100%;padding:11px 6px;margin-top:6px;border:2px solid var(--line);border-radius:6px;background:linear-gradient(#ffe08a,var(--sun));color:var(--ink);font:bold 14px Verdana,system-ui}
+button:active{filter:brightness(.85)}
 button:disabled{opacity:.45}
-p{min-height:24px}
+nav button{margin:0}
+.moves{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.msg{background:#fbf4dc;border-left:4px solid var(--sun);padding:8px}
 </style>
 </head>
 <body>
-<h1>Зверодар</h1>
+<header><b>Зверодар</b><span id="gold"></span></header>
 <div id="app"></div>
+<nav id="nav"></nav>
 <script>
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const DEX = {
-  fire:{n:['Угольк','Пламехвост','Огнегрив'],c:'#f4793b',t:'огонь',ear:'fox'},
-  water:{n:['Капля','Плескун','Волноцарь'],c:'#3fa7d6',t:'вода',ear:'eyes'},
-  grass:{n:['Мшик','Колючник','Лесовик'],c:'#6aa84f',t:'трава',ear:'spikes'},
-  bat:{n:['Шурх','Искрокрыл','Пеплокрыл'],c:'#8a5bb8',t:'огонь',ear:'wings'},
-  crab:{n:['Клешняк','Панцирник','Крабарон'],c:'#d9534f',t:'вода',ear:'claws'},
-  snail:{n:['Листоног','Завиток','Древоспир'],c:'#c2a23a',t:'трава',ear:'shell'}
+  fire:{n:['Угольк','Пламехвост','Огнегрив','Солнцелис'],c:'#f4793b',t:'огонь',ear:'fox'},
+  water:{n:['Капля','Плескун','Волноцарь','Океаниус'],c:'#3fa7d6',t:'вода',ear:'eyes'},
+  grass:{n:['Мшик','Колючник','Лесовик','Дубохран'],c:'#6aa84f',t:'трава',ear:'spikes'},
+  bat:{n:['Шурх','Искрокрыл','Пеплокрыл','Фениксар'],c:'#8a5bb8',t:'огонь',ear:'wings'},
+  crab:{n:['Клешняк','Панцирник','Крабарон','Рифовладыка'],c:'#d9534f',t:'вода',ear:'claws'},
+  snail:{n:['Листоног','Завиток','Древоспир','Мирокорень'],c:'#c2a23a',t:'трава',ear:'shell'}
 };
+const MOVES = {
+  fire:['Царапина','Искра','Огненный хвост','Пожар'], water:['Шлепок','Брызги','Водяной хлыст','Цунами'],
+  grass:['Тычок','Колючка','Листопад','Гнев леса'], bat:['Укус','Уголёк','Жаркий вихрь','Пепельная буря'],
+  crab:['Щипок','Пузыри','Клешня-молот','Прилив'], snail:['Толчок','Росток','Лоза','Древняя крона']
+};
+const SLOT = [{k:1,acc:100,pp:35,lvl:1},{k:1.4,acc:95,pp:20,lvl:1},{k:1.9,acc:85,pp:10,lvl:5},{k:2.6,acc:75,pp:5,lvl:10}];
+const LOC = {};
+[['town','Городок'],['river','Речной порт'],['stone','Каменск'],['ember','Угольный посад'],['crown','Кронград']]
+  .forEach(([id,n])=>LOC[id]={n:'🏠 '+n,d:'Город: медсестра и магазин.',to:[],wild:[]});
+[['forest','Лес',1,'grass snail fire'],['lake','Озеро',2,'water crab grass'],['meadow','Луг',3,'grass snail bat'],
+ ['swamp','Болото',4,'water snail grass'],['cave','Пещера',6,'bat fire crab'],['hills','Холмы',7,'fire grass bat'],
+ ['beach','Пляж',8,'crab water snail'],['mine','Шахта',10,'bat crab fire'],['thicket','Чаща',12,'grass snail bat'],
+ ['falls','Водопад',14,'water crab grass'],['desert','Пустошь',16,'fire bat snail'],['ruins','Руины',18,'bat grass water'],
+ ['volcano','Вулкан',21,'fire bat'],['reef','Рифы',23,'water crab'],['grove','Древняя роща',26,'grass snail']]
+  .forEach(([id,n,lvl,w])=>LOC[id]={n,d:`Дикие звери от ${lvl} уровня.`,to:[],wild:w.split(' '),lvl});
+['town forest lake meadow river swamp cave hills stone beach mine thicket ember falls desert ruins crown volcano reef grove',
+ 'town lake','forest cave','river beach','stone thicket','ember desert','crown grove']
+  .forEach(p=>p.split(' ').forEach((a,i,l)=>{ const b=l[i+1]; if(b){ LOC[a].to.push(b); LOC[b].to.push(a); } }));
+const towns = () => save.visited.filter(id=>!LOC[id].wild.length).length;
+const QUESTS = [
+  ['Первые шаги','Победите 5 зверей',5,()=>save.wins,{gold:100}],
+  ['Ловец','Поймайте 3 зверей',3,()=>save.team.length-1,{ethers:2,traps:5}],
+  ['Путешественник','Посетите 3 города',3,towns,{berries:2}],
+  ['Чемпион','Победите 50 зверей',50,()=>save.wins,{gold:1000,berries:3}],
+  ['Вся карта','Побывайте в 20 локациях',20,()=>save.visited.length,{gold:1500,berries:5}]
+];
+const RU = {gold:'золото',ethers:'эфир',traps:'ловушки',berries:'ягоды'};
+function claim(i){
+  const [n,,need,got,reward] = QUESTS[i];
+  if(save.done.includes(i) || got()<need) return;
+  for(const k in reward) save[k]+=reward[k];
+  save.done.push(i); msg=`Квест «${n}» выполнен!`; store(); render();
+}
+const fill = m => { m.pp ??= SLOT.map(x=>x.pp); return m; };
 const BEATS = {'огонь':'трава','трава':'вода','вода':'огонь'};
 const KEY = 'zverodar';
 let save = null, foe = null, msg = '', screen = 'home';
 try { save = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if(save){ save.potions ??= 3; save.berries ??= 1; }
+if(save){ save.potions ??= 3; save.berries ??= 1; save.loc ??= 'town'; save.gold ??= 50; save.ethers ??= 1; save.wins ??= 0; save.done ??= []; save.visited ??= [save.loc]; save.team.forEach(fill); }
 
-const stage = m => m.lvl>=10 ? 2 : m.lvl>=5 ? 1 : 0;
+const stage = m => m.lvl>=25 ? 3 : m.lvl>=15 ? 2 : m.lvl>=5 ? 1 : 0;
 const name = m => DEX[m.id].n[stage(m)];
 function art(m){
-  const d = DEX[m.id], s = stage(m), c = d.c;
-  const P = (p,f=c) => `<path d="${p}" fill="${f}" stroke="#132b28" stroke-width="2" stroke-linejoin="round"/>`;
-  const extra = {
-    fox: P('M25 45L20 10L45 30ZM75 45L80 10L55 30Z')+P('M75 75Q100 70 92 40Q85 60 70 62Z','#ffd23f'),
-    eyes: P('M22 38a14 14 0 1 1 26-6ZM52 32a14 14 0 1 1 26 6Z'),
-    spikes: P('M15 60L8 40L25 42L22 20L40 30L50 8L60 30L78 20L75 42L92 40L85 60Z','#3d6b35'),
-    wings: P('M28 50L2 25L5 65L15 57L20 72ZM72 50L98 25L95 65L85 57L80 72Z'),
-    claws: P('M24 55Q0 50 6 28L16 40L22 26Q34 40 24 55ZM76 55Q100 50 94 28L84 40L78 26Q66 40 76 55Z'),
-    shell: P('M50 45a26 26 0 1 1 44 26L55 75Z','#8b5a2b')+P('M70 45a9 9 0 1 1-4 14','none')
-  }[d.ear];
-  const crown = s>1 ? P('M34 30L32 10L42 19L50 4L58 19L68 10L66 30Z','#ffd23f') : '';
-  const mark = s>0 ? P('M50 36l5 7-5 7-5-7Z','#ffd23f') : '';
-  const k = [0.82,0.92,1][s];
-  return `<svg viewBox="0 0 100 100" role="img" aria-label="${name(m)}"><g transform="translate(50 95) scale(${k}) translate(-50 -95)">${extra}`
-   + P('M20 62C20 22 80 22 80 62C80 100 20 100 20 62Z')
-   + `<ellipse cx="50" cy="76" rx="18" ry="13" fill="#fff" opacity=".45"/>`
-   + `<g fill="#132b28"><circle cx="38" cy="56" r="6"/><circle cx="62" cy="56" r="6"/></g><g fill="#fff"><circle cx="40" cy="54" r="2"/><circle cx="64" cy="54" r="2"/></g>`
-   + P(s>1?'M40 68Q50 80 60 68Z':'M43 68Q50 75 57 68','none') + mark + crown + `</g></svg>`;
+  const k = DEX[m.id].ear, s = stage(m), c = DEX[m.id].c, gold = '#ffd23f';
+  const P = (d,f=c) => `<path d="${d}" fill="${f}" stroke="#132b28" stroke-width="2" stroke-linejoin="round"/>`;
+  const E = (x,y,a,b,f=c) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" stroke="#132b28" stroke-width="2"/>`;
+  const eye = (x,y) => E(x,y,4,5,'#fff') + `<circle cx="${x+1}" cy="${y+1}" r="2.5" fill="#132b28"/>`;
+  const face = (x,y,w) => eye(x-w,y) + eye(x+w,y) + P(`M${x-5} ${y+10}Q${x} ${y+(s>1?18:14)} ${x+5} ${y+10}`,'none');
+  const feet = y => E(45,y,11,6) + E(76,y,11,6);
+  let g = '';
+  if(k==='fox') g = P(s>1?'M82 88Q122 90 110 40Q108 62 96 56Q104 76 80 74Z':'M80 88Q112 86 104 54Q96 74 78 74Z') + P('M94 84Q108 76 105 60Q100 74 90 74Z',gold)
+    + E(68,82,24,20) + P('M52 85V110H62V90ZM74 92V110H84V85Z') + P('M28 40L24 8L48 30ZM72 40L76 8L52 30Z') + E(50,48,27,23) + E(50,58,14,10,'#fff') + face(50,43,11);
+  if(k==='eyes') g = E(28,96,18,11) + E(92,96,18,11) + E(60,78,32,26) + E(60,88,20,14,'#e8f6ff') + P('M34 80Q22 98 30 108H44L42 90ZM86 80Q98 98 90 108H76L78 90Z') + E(42,48,13,13) + E(78,48,13,13) + E(60,62,30,20) + face(60,48,18);
+  if(k==='spikes') g = P('M22 98L10 82L24 78L12 60L30 60L24 36L46 46L50 20L66 40L82 22L86 48L108 40L98 62L116 72L100 80L108 100Z','#3d6b35') + E(60,82,30,24) + E(60,90,18,14,'#efe3c0') + feet(108) + E(60,58,22,19) + face(60,52,9) + E(60,60,4,3,'#132b28');
+  if(k==='wings') g = P('M42 60L4 28L8 78L20 68L26 88L36 76L46 90ZM78 60L116 28L112 78L100 68L94 88L84 76L74 90Z') + E(60,80,19,24) + E(60,86,10,13,'#e7d8f5') + feet(106) + P('M40 40L34 8L56 28ZM80 40L86 8L64 28Z') + E(60,46,24,21) + face(60,42,10);
+  if(k==='claws') g = P('M30 86L12 96L8 110M36 94L24 104L24 112M90 86L108 96L112 110M84 94L96 104L96 112','none')
+    + P('M34 72Q4 70 8 36L20 50L28 32Q46 50 34 72ZM86 72Q116 70 112 36L100 50L92 32Q74 50 86 72Z') + E(60,82,36,24) + E(60,92,22,11,'#f6c3b5') + P('M48 62V48M72 62V48','none') + face(60,46,12);
+  if(k==='shell') g = P('M8 110Q14 94 40 98L44 62Q60 52 72 66L76 98L112 106V112H10Z') + E(82,72,30,30,'#8b5a2b') + P('M82 54a18 18 0 1 1-18 18a11 11 0 1 1 18 8','none') + P('M48 62L42 34M66 62L72 34','none') + eye(42,32) + eye(72,32) + P('M50 76Q57 84 64 76','none');
+  const back = s>2 ? `<circle cx="60" cy="62" r="56" fill="${gold}" opacity=".3"/>` : '';
+  const mark = s>0 ? P('M60 76l7 9-7 9-7-9Z',gold) : '';
+  const horns = s>1 ? P('M44 30L30 6L54 24ZM76 30L90 6L66 24Z','#fff') : '';
+  const crown = s>2 ? P('M44 24L40 2L52 12L60 0L68 12L80 2L76 24Z',gold) : '';
+  const z = [0.75,0.85,0.93,1][s];
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${name(m)}">${back}<g transform="translate(60 114) scale(${z}) translate(-60 -114)">${g}${mark}${horns}${crown}</g></svg>`;
 }
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 const maxHp = m => 30 + m.lvl*8 + stage(m)*15;
-const make = (id,lvl) => { const m={id,lvl,xp:0}; m.hp=maxHp(m); return m; };
+const make = (id,lvl) => { const m={id,lvl,xp:0}; m.hp=maxHp(m); return fill(m); };
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const me = () => save.team[save.active];
 const card = m => `<div class="mon">${art(m)}<div><strong>${name(m)}</strong>, ур. ${m.lvl}<br>${DEX[m.id].t}, здоровье ${m.hp}/${maxHp(m)}<div class="bar"><b style="width:${100*m.hp/maxHp(m)}%"></b></div></div></div>`;
 const btn = (text,act,off) => `<button onclick="${act}" ${off?'disabled':''}>${text}</button>`;
 
+function scene(L){
+  const n = L.n, has = (...w) => w.some(x=>n.includes(x));
+  const [sky,ground] = has('Пещера','Шахта') ? ['#3b3550','#5c5368'] : has('Вулкан') ? ['#c9654a','#4a3232']
+    : has('Пустошь','Руины','Пляж') ? ['#f5cf8e','#d9b26a'] : has('Озеро','Рифы','Водопад') ? ['#a9d8f0','#3f8fc0']
+    : has('Болото') ? ['#a8b89a','#56663f'] : ['#a9d8f0','#7aad4c'];
+  const tree = x => `<path d="M${x} 40l22 50h-44z" fill="#2f6b3c"/>`;
+  const house = x => `<path d="M${x} 60h44v34h-44z" fill="#efe3bf"/><path d="M${x-6} 62l28-24 28 24z" fill="#b5483a"/><path d="M${x+17} 74h11v20h-11z" fill="#6b4a2b"/>`;
+  const rock = x => `<path d="M${x-30} 96l24-48 14 18 12-14 24 44z" fill="#2b2633" opacity=".6"/>`;
+  const things = !L.wild.length ? house(30)+house(130)+house(240) : has('Лес','Чаща','роща') ? [30,70,250,285].map(tree).join('')
+    : has('Пещера','Шахта','Вулкан','Холмы','Руины') ? rock(60)+rock(255) : tree(35)+tree(285);
+  return `<svg class="scene" viewBox="0 0 320 120"><rect width="320" height="120" fill="${sky}"/><circle cx="185" cy="28" r="15" fill="#ffe08a"/><path d="M0 88Q80 70 170 90T320 82V120H0Z" fill="${ground}"/>${things}</svg>`;
+}
 function render(){
-  let h = `<p>${msg}</p>`;
+  gold.textContent = save ? '💰 '+save.gold : '';
+  nav.innerHTML = save && !foe ? btn('🗺️ Мир',"go('home')") + btn('🎒 Вещи',"go('bag')") + btn('📜 Квесты',"go('quests')") : '';
+  nav.style.display = nav.innerHTML ? 'flex' : 'none';
+  let h = msg ? `<p class="msg">${msg}</p>` : '';
   if(!save){
     h = '<p>Выберите первого зверя.</p>' + ['fire','water','grass'].map(id =>
       card(make(id,1)) + btn('Взять: '+DEX[id].n[0], `start('${id}')`)).join('');
   } else if(screen==='bag'){
-    h += card(me())
-      + btn(`Зелье, +30 здоровья (${save.potions})`,'drink()',!save.potions || me().hp===maxHp(me()))
-      + btn(`Ягода опыта, +1 уровень (${save.berries})`,'berry()',!save.berries)
-      + `<p>Ловушки: ${save.traps}</p>` + btn('Назад',"go('home')");
+    h += '<h2>Инвентарь</h2>' + card(me())
+      + btn(`🧪 Зелье: ${save.potions} шт. (+30 здоровья)`,'drink()',!save.potions || me().hp===maxHp(me()))
+      + btn(`🍓 Ягода опыта: ${save.berries} шт. (+1 уровень)`,'berry()',!save.berries)
+      + btn(`✨ Эфир: ${save.ethers} шт. (вернуть атаки)`,'ether()',!save.ethers)
+      + `<p>🕸️ Ловушки: ${save.traps} шт.</p>` + btn('Назад',"go('home')");
+  } else if(screen==='shop'){
+    h += '<h2>Магазин</h2>' + SHOP.map(([k,n,p])=>btn(`${n}, ${p} золота (есть ${save[k]})`,`buy('${k}')`,save.gold<p)).join('') + btn('Назад',"go('home')");
+  } else if(screen==='quests'){
+    h += '<h2>Квесты</h2>' + QUESTS.map(([n,d,need,got,reward],i)=>`<p><b>${n}</b>: ${d} (${Math.min(got(),need)}/${need})<br><small>Награда: ${Object.entries(reward).map(([k,v])=>RU[k]+' '+v).join(', ')}</small></p>`
+      + btn(save.done.includes(i)?'Получено':'Забрать награду',`claim(${i})`,save.done.includes(i)||got()<need)).join('') + btn('Назад',"go('home')");
   } else if(screen==='nurse'){
     h += '<div class="mon"><span style="font-size:64px">👩‍⚕️</span><div><strong>Медсестра Мята</strong><br>Вылечу всю команду бесплатно и дам ловушки.</div></div>'
       + btn('Вылечить команду','heal()') + btn('Назад',"go('home')");
   } else if(foe){
-    h += card(foe) + card(me()) + btn('Атаковать','attack()') + btn(`Бросить ловушку (${save.traps})`,'catchIt()',!save.traps)
+    h += `<div class="arena"><div class="me">${card(me())}</div><div>${card(foe)}</div></div>` + moveButtons() + btn(`Бросить ловушку (${save.traps})`,'catchIt()',!save.traps)
       + btn(`Выпить зелье (${save.potions})`,'drink()',!save.potions || me().hp===maxHp(me())) + btn('Убежать','run()');
   } else {
-    h += card(me()) + btn('Искать зверя','search()') + btn('Инвентарь',"go('bag')") + btn('К медсестре',"go('nurse')")
+    const L = LOC[save.loc];
+    h += `<h2>${L.n}</h2>${scene(L)}<p>${L.d}</p>` + card(me())
+      + (L.wild.length ? btn('Искать зверя','search()') : btn('К медсестре',"go('nurse')") + btn('Магазин',"go('shop')"))
+     
+      + '<h3>Переходы</h3><div class="moves">' + L.to.map(id=>btn(LOC[id].n+(LOC[id].lvl?`, ур. ${LOC[id].lvl}`:''),`walk('${id}')`)).join('') + '</div>'
       + `<h3>Ваша команда: ${save.team.length}</h3>`
       + save.team.map((m,i) => i===save.active ? '' : card(m) + btn('Выбрать',`pick(${i})`)).join('');
   }
   app.innerHTML = h;
 }
+const SHOP = [['potions','🧪 Зелье',30],['traps','🕸️ Ловушка',20],['ethers','✨ Эфир',60],['berries','🍓 Ягода опыта',150]];
+function buy(k){ const p = SHOP.find(x=>x[0]===k)[2]; if(save.gold<p) return; save.gold-=p; save[k]++; msg='Куплено!'; store(); render(); }
+function ether(){ if(!save.ethers) return; save.ethers--; me().pp=SLOT.map(x=>x.pp); msg='Атаки восстановлены.'; store(); render(); }
 function go(s){ screen=s; msg=''; render(); }
-function start(id){ save={team:[make(id,1)],active:0,traps:5,potions:3,berries:1}; msg='Отправляйтесь на поиски!'; store(); render(); }
+function start(id){ save={team:[make(id,1)],active:0,loc:'town',traps:5,potions:3,berries:1,gold:50,ethers:1,wins:0,done:[],visited:['town']}; msg='Отправляйтесь на поиски!'; store(); render(); }
 function search(){
   if(me().hp<=0){ msg='Зверь без сил. Сходите к медсестре.'; return render(); }
-  const ids = Object.keys(DEX);
-  foe = make(ids[rnd(0,ids.length-1)], Math.max(1, me().lvl+rnd(-1,1)));
+  const L = LOC[save.loc], ids = L.wild;
+  foe = make(ids[rnd(0,ids.length-1)], Math.max(L.lvl, me().lvl+rnd(-1,1)));
   msg = 'Появился дикий '+name(foe)+'!'; render();
 }
 function levelUp(m){
@@ -105,20 +185,25 @@ function levelUp(m){
   m.lvl++; if(stage(m)>s) msg += ` ${old} эволюционирует в ${name(m)}!`; else msg += ' Новый уровень!';
   m.hp = maxHp(m);
 }
-function strike(a,d){
-  const strong = BEATS[DEX[a.id].t]===DEX[d.id].t;
-  const dmg = Math.round((rnd(6,10)+a.lvl*2+stage(a)*3)*(strong?1.5:1));
+function strike(a,d,i){
+  const sl = SLOT[i] || {k:0.7,acc:100}, move = MOVES[a.id][i] || 'Отчаянный удар';
+  if(rnd(1,100)>sl.acc) return `${name(a)}: «${move}», мимо. `;
+  const strong = i>0 && BEATS[DEX[a.id].t]===DEX[d.id].t;
+  const dmg = Math.round((rnd(5,8)+a.lvl*2+stage(a)*3)*sl.k*(strong?1.5:1));
   d.hp = Math.max(0, d.hp-dmg);
-  return `${name(a)} наносит ${dmg}${strong?' (сильный удар)':''}. `;
+  return `${name(a)}: «${move}», урон ${dmg}${strong?' (сильный удар)':''}. `;
 }
 function foeTurn(){
-  msg += strike(foe, me());
-  if(me().hp===0){ msg+='Вы проиграли, сходите к медсестре.'; foe=null; }
+  const known = SLOT.map((x,i)=>i).filter(i=>foe.lvl>=SLOT[i].lvl);
+  msg += strike(foe, me(), known[rnd(0,known.length-1)]);
+  if(me().hp===0){ msg+='Вы проиграли и вернулись в город.'; foe=null; save.loc=save.home||'town'; }
 }
-function attack(){
-  msg = strike(me(), foe);
+function attack(i){
+  if(i>=0) me().pp[i]--;
+  msg = strike(me(), foe, i);
   if(foe.hp===0){
-    const m = me(); m.xp += foe.lvl*10; msg += 'Победа!';
+    const m = me(); m.xp += foe.lvl*10; msg += 'Победа!'; save.wins++;
+    const g = foe.lvl*5+rnd(5,15); save.gold += g; msg += ` +${g} золота.`;
     while(m.xp >= m.lvl*20){ m.xp -= m.lvl*20; levelUp(m); }
     if(Math.random()<0.4){ save.potions++; msg+=' Найдено зелье.'; }
     if(Math.random()<0.15){ save.berries++; msg+=' Найдена ягода.'; }
@@ -126,6 +211,16 @@ function attack(){
   } else foeTurn();
   store(); render();
 }
+function moveButtons(){
+  const m = me(); let any = false;
+  const h = SLOT.map((x,i)=>{
+    if(m.lvl<x.lvl) return btn(`Откроется на ${x.lvl} ур.`,'',true);
+    if(m.pp[i]>0) any = true;
+    return btn(`${MOVES[m.id][i]}<br><small>${i?DEX[m.id].t:'обычная'}, точность ${x.acc}%, ${m.pp[i]}/${x.pp}</small>`,`attack(${i})`,!m.pp[i]);
+  }).join('');
+  return `<div class="moves">${h}</div>` + (any ? '' : btn('Отчаянный удар','attack(-1)'));
+}
+function walk(id){ save.loc=id; if(!save.visited.includes(id)) save.visited.push(id); if(!LOC[id].wild.length) save.home=id; msg=''; store(); render(); }
 function catchIt(){
   if(!save.traps) return;
   save.traps--;
@@ -140,7 +235,7 @@ function drink(){
   store(); render();
 }
 function berry(){ if(!save.berries) return; save.berries--; msg=''; levelUp(me()); store(); render(); }
-function heal(){ save.team.forEach(m=>m.hp=maxHp(m)); save.traps=Math.max(5,save.traps); msg='Все здоровы. Ловушки пополнены.'; store(); render(); }
+function heal(){ save.team.forEach(m=>{ m.hp=maxHp(m); m.pp=SLOT.map(x=>x.pp); }); save.traps=Math.max(5,save.traps); msg='Все здоровы. Ловушки пополнены.'; store(); render(); }
 function run(){ foe=null; msg='Вы убежали.'; render(); }
 function pick(i){ save.active=i; msg='Выбран '+name(me()); store(); render(); }
 render();
