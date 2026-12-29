@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зверодар</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#173f3a;--card:#f4f7e8;--ink:#132b28;--sun:#ffd23f;--hp:#e8555a}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--card);font:16px system-ui,sans-serif;max-width:480px;margin-inline:auto}
+h1{margin:0 0 12px;font-size:28px}
+.mon{background:var(--card);color:var(--ink);border-radius:20px 20px 60px 20px;padding:12px;margin:8px 0;display:flex;gap:12px;align-items:center}
+.mon i{font-size:56px;font-style:normal}
+.mon div{flex:1}
+.bar{height:10px;background:#cdd5c0;border-radius:5px;overflow:hidden;margin-top:6px}
+.bar b{display:block;height:100%;background:var(--hp)}
+button{width:100%;padding:14px;margin-top:8px;border:0;border-radius:12px;background:var(--sun);color:var(--ink);font:600 16px system-ui}
+p{min-height:44px}
+</style>
+</head>
+<body>
+<h1>Зверодар</h1>
+<div id="app"></div>
+<script>
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const DEX = {
+  fire:{n:'Угольк',e:'🦊',t:'огонь'}, water:{n:'Капля',e:'🐸',t:'вода'}, grass:{n:'Мшик',e:'🦔',t:'трава'},
+  bat:{n:'Шурх',e:'🦇',t:'огонь'}, crab:{n:'Клешняк',e:'🦀',t:'вода'}, snail:{n:'Листоног',e:'🐌',t:'трава'}
+};
+const BEATS = {'огонь':'трава','трава':'вода','вода':'огонь'};
+const KEY = 'zverodar';
+let save = null, foe = null, msg = '';
+try { save = JSON.parse(localStorage.getItem(KEY)); } catch {}
+
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const maxHp = m => 30 + m.lvl*8;
+const make = (id,lvl) => ({id,lvl,xp:0,hp:30+lvl*8});
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+const me = () => save.team[save.active];
+
+const card = m => `<div class="mon"><i>${DEX[m.id].e}</i><div><strong>${DEX[m.id].n}</strong>, ур. ${m.lvl}<br>${DEX[m.id].t}, здоровье ${m.hp}/${maxHp(m)}<div class="bar"><b style="width:${100*m.hp/maxHp(m)}%"></b></div></div></div>`;
+const btn = (text,act) => `<button onclick="${act}">${text}</button>`;
+
+function render(){
+  let h = `<p>${msg}</p>`;
+  if(!save){
+    h = '<p>Выберите первого зверя.</p>' + ['fire','water','grass'].map(id =>
+      card(make(id,1)) + btn('Взять: '+DEX[id].n, `start('${id}')`)).join('');
+  } else if(foe){
+    h += card(foe) + card(me()) + btn('Атаковать','attack()') + btn(`Бросить ловушку (${save.traps})`,'catchIt()') + btn('Убежать','run()');
+  } else {
+    h += card(me()) + btn('Искать зверя','search()') + btn('Отдохнуть и пополнить ловушки','rest()')
+      + `<h3>Ваша команда: ${save.team.length}</h3>`
+      + save.team.map((m,i) => i===save.active ? '' : card(m) + btn('Выбрать',`pick(${i})`)).join('');
+  }
+  app.innerHTML = h;
+}
+function start(id){ save={team:[make(id,1)],active:0,traps:5}; msg='Отправляйтесь на поиски!'; store(); render(); }
+function search(){
+  if(me().hp<=0){ msg='Зверь без сил. Сначала отдохните.'; return render(); }
+  const ids = Object.keys(DEX);
+  foe = make(ids[rnd(0,ids.length-1)], Math.max(1, me().lvl+rnd(-1,1)));
+  msg = 'Появился дикий '+DEX[foe.id].n+'!'; render();
+}
+function strike(a,d){
+  const strong = BEATS[DEX[a.id].t]===DEX[d.id].t;
+  const dmg = Math.round((rnd(6,10)+a.lvl*2)*(strong?1.5:1));
+  d.hp = Math.max(0, d.hp-dmg);
+  return `${DEX[a.id].n} наносит ${dmg}${strong?' (сильный удар)':''}. `;
+}
+function foeTurn(){
+  msg += strike(foe, me());
+  if(me().hp===0){ msg+='Вы проиграли, отдохните.'; foe=null; }
+}
+function attack(){
+  msg = strike(me(), foe);
+  if(foe.hp===0){
+    const m = me(); m.xp += foe.lvl*10; msg += 'Победа!';
+    while(m.xp >= m.lvl*20){ m.xp -= m.lvl*20; m.lvl++; m.hp = maxHp(m); msg += ' Новый уровень!'; }
+    foe = null;
+  } else foeTurn();
+  store(); render();
+}
+function catchIt(){
+  if(!save.traps){ msg='Ловушки кончились.'; return render(); }
+  save.traps--;
+  const chance = 0.9 - 0.7*foe.hp/maxHp(foe);
+  if(Math.random()<chance){ save.team.push(foe); msg = DEX[foe.id].n+' теперь в команде!'; foe=null; }
+  else { msg='Вырвался! '; foeTurn(); }
+  store(); render();
+}
+function run(){ foe=null; msg='Вы убежали.'; render(); }
+function rest(){ save.team.forEach(m=>m.hp=maxHp(m)); save.traps=5; msg='Все здоровы, ловушек 5.'; store(); render(); }
+function pick(i){ save.active=i; msg='Выбран '+DEX[me().id].n; store(); render(); }
+render();
+</script>
+</body>
+</html>
