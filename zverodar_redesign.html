@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зверодар — мир монстров</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--sea:#1d3f5e;--deep:#10263b;--paper:#efe3bf;--line:#8a6a32;--ink:#2b2112;--sun:#f2c14e;--hp:#3f9b45}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:56px 10px 80px;max-width:480px;min-height:100vh;background:var(--deep);color:var(--ink);font:15px Verdana,system-ui,sans-serif}
+header,nav{position:fixed;left:0;right:0;max-width:480px;margin:auto;display:flex;background:var(--sea);z-index:2}
+header{top:0;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:3px solid var(--sun);color:var(--paper)}
+header b{font:bold 22px Georgia,serif}
+nav{bottom:0;padding:6px;gap:6px;border-top:3px solid var(--sun)}
+#app{background:var(--paper);border:3px double var(--line);border-radius:8px;padding:10px}
+h2,h3{margin:8px 0;padding:6px 10px;background:var(--sea);color:var(--paper);border-radius:4px;font:bold 17px Georgia,serif}
+p{margin:8px 0}
+.scene{display:block;width:100%;border:2px solid var(--line);border-radius:6px}
+.mon{background:#fbf4dc;border:2px solid var(--line);border-radius:6px;padding:8px;margin:8px 0;display:flex;gap:8px;align-items:center}
+.mon svg{width:118px;height:118px;flex:none}
+.mon div{flex:1}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 4px;background:linear-gradient(#a9d8f0 55%,#8bb85a 55%);border:2px solid var(--line);border-radius:6px}
+.arena .mon{flex-direction:column;text-align:center;font-size:13px;min-width:0}
+.arena .mon div{width:100%}
+.arena .me svg{transform:scaleX(-1)}
+.bar{height:10px;background:#d8ccaa;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin-top:5px}
+.bar b{display:block;height:100%;background:var(--hp)}
+button{width:100%;padding:11px 6px;margin-top:6px;border:2px solid var(--line);border-radius:6px;background:linear-gradient(#ffe08a,var(--sun));color:var(--ink);font:bold 14px Verdana,system-ui}
+button:active{filter:brightness(.85)}
+button:disabled{opacity:.45}
+nav button{margin:0}
+.moves{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.msg{background:#fbf4dc;border-left:4px solid var(--sun);padding:8px}
+/* тёмная тема */
+:root{--sea:#1c1a1b;--paper:#d8d0c0;--line:#6e5a36;--ink:#d8d0c0;--sun:#a8843f;--hp:#8e1f1f}
+body{font-family:'PT Serif',Georgia,serif;background:#0b0a0b radial-gradient(ellipse at top,#2a1c1c,#0b0a0b 70%) fixed}
+header,nav{background:#141213;border-color:var(--line)}
+header b{font:bold 24px 'PT Serif',Georgia,serif;letter-spacing:2px;color:#c9a45c}
+#app{background:#171516;border:2px solid var(--line);border-radius:3px;box-shadow:inset 0 0 40px #000}
+h2,h3{background:linear-gradient(#3a1616,#220c0c);border:1px solid var(--line);border-radius:2px;color:#e3cf9f;font-family:inherit}
+.mon,.msg{background:#201d1e;border:1px solid var(--line);border-radius:3px}
+.msg{border-left:4px solid #8e1f1f}
+.scene,.arena{border:2px solid var(--line);border-radius:3px;filter:saturate(.45) brightness(.7)}
+.arena{filter:none;background:linear-gradient(#24141a 55%,#1f1a14 55%)}
+.bar{background:#000;border:1px solid var(--line);border-radius:0;height:10px}
+button,.moves button,nav button{font-family:inherit;color:#e3cf9f;background:linear-gradient(#34302f,#1b1819);border:1px solid var(--line);border-radius:2px;box-shadow:inset 0 1px 0 #ffffff1a}
+.moves button{background:linear-gradient(#4a1c1c,#240d0d)}
+button.on{background:linear-gradient(#8e1f1f,#4a0d0d);border-color:#e0563f;color:#fff}
+nav button{margin:0}
+.mon svg{filter:saturate(.6) brightness(.85) drop-shadow(0 0 6px #000)}
+/* металл и камень */
+#app{border:6px solid;border-image:linear-gradient(135deg,#e0c27a,#4a3815 30%,#b8934a 55%,#2a1f0c 80%,#d1ae62) 1;box-shadow:inset 0 0 60px #000,0 0 24px #000;background:repeating-linear-gradient(115deg,#ffffff05 0 2px,transparent 2px 7px),linear-gradient(#221e1f,#121011)}
+header,nav{background:linear-gradient(#35302c,#0e0c0c);box-shadow:0 0 18px #000,inset 0 1px 0 #ffffff26}
+h2,h3{box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -6px 12px #0009,0 3px 8px #000;text-shadow:0 2px 3px #000;letter-spacing:1px}
+.mon{background:radial-gradient(circle at 22% 45%,#4a3b33,#1b1819 65%);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #6e5a3655,0 5px 12px #000a}
+.mon svg{filter:saturate(.85) drop-shadow(0 6px 5px #000)}
+.bar{box-shadow:inset 0 2px 4px #000}.bar b{background:linear-gradient(#e0483a,#6d1010)}
+button,.moves button,nav button{text-shadow:0 2px 2px #000;box-shadow:inset 0 1px 0 #ffffff33,inset 0 -8px 12px #0008,0 3px 6px #000}
+button:active{transform:translateY(2px)}
+input{width:100%;padding:11px;font:16px inherit;background:#0c0b0b;color:#e3cf9f;border:1px solid var(--line)}
+.hero{display:block;width:75%;margin:auto;filter:drop-shadow(0 10px 8px #000)}
+.row{padding:6px 8px}.row .ico{width:44px;height:44px;flex:none}.row button{padding:8px}
+.rar{display:inline-block;padding:1px 7px;border-radius:3px;color:#fff;font:bold 11px Verdana,sans-serif}
+
+/* ===== ЗВЕРОДАР: обновлённая визуальная система ===== */
+:root{
+  color-scheme:dark;
+  --bg0:#071522;--bg1:#0b2232;--panel:#102c3d;--panel2:#17394a;
+  --gold:#f7c75e;--gold2:#b87b2c;--cream:#f6e8c4;--muted:#a9bdc6;
+  --edge:#376074;--green:#57d58a;--red:#ed6b62;--blue:#55bde9;
+  --shadow:0 12px 30px #0008;
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg0)}
+body{
+  width:min(100%,1120px);max-width:1120px;min-height:100vh;
+  margin:0 auto;padding:86px 18px 108px;
+  color:var(--cream);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -15%,#24516a 0,transparent 48%),
+    radial-gradient(ellipse at 100% 55%,#143c3c 0,transparent 35%),
+    linear-gradient(160deg,#071522,#0b1c2a 52%,#081522);
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.22;
+  background-image:radial-gradient(#9cc6d0 1px,transparent 1px);
+  background-size:26px 26px;mask-image:linear-gradient(to bottom,#000,transparent 85%);
+}
+header,nav{
+  left:50%;transform:translateX(-50%);width:min(100%,1120px);
+  background:linear-gradient(180deg,#173b50f5,#0b2030f7);
+  border-color:#c18c3e;box-shadow:0 8px 26px #0008;
+  backdrop-filter:blur(14px)
+}
+header{
+  top:0;min-height:66px;padding:10px 22px;
+  border-bottom:1px solid #d6a64f;justify-content:space-between
+}
+header:after{content:"";position:absolute;bottom:-3px;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,#f8d77f,transparent)}
+header b{
+  font:900 clamp(22px,4vw,30px)/1 Georgia,serif;letter-spacing:1.5px;
+  color:#ffe09a;text-shadow:0 2px 0 #74451c,0 5px 14px #000;
+}
+#gold{
+  padding:7px 13px;border:1px solid #c18c3e;border-radius:999px;
+  background:linear-gradient(180deg,#49371f,#201b18);color:#ffdc83;
+  font-weight:800;box-shadow:inset 0 1px #fff3,0 3px 8px #0007
+}
+#app{
+  position:relative;min-height:65vh;padding:clamp(12px,2.4vw,24px);
+  overflow:hidden;border:1px solid #42677a;border-radius:22px;
+  background:linear-gradient(145deg,#102b3bfa,#0c1f2cf7 60%,#132b35f7);
+  box-shadow:0 22px 55px #0009,inset 0 1px #ffffff18;
+}
+#app:before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background:radial-gradient(ellipse at 85% 0,#3b7780 0,transparent 35%),
+             linear-gradient(120deg,transparent 45%,#ffffff04 45.2%,transparent 46%);
+}
+#app>*{position:relative}
+h2,h3{
+  display:flex;align-items:center;gap:9px;margin:12px 0 14px;padding:11px 15px;
+  color:#ffe8b0;font:800 17px/1.25 system-ui,sans-serif;letter-spacing:.3px;
+  border:1px solid #8e713f;border-radius:12px;
+  background:linear-gradient(110deg,#294b55,#172e3b 65%,#30291e);
+  box-shadow:inset 0 1px #ffffff20,0 5px 14px #0005;text-shadow:0 2px 3px #000
+}
+h2:before{content:"✦";color:var(--gold);font-size:15px}
+h3{font-size:14px;color:#d9e7dc;background:linear-gradient(110deg,#193c42,#132a35)}
+h3:before{content:"◆";color:#78c7a2;font-size:10px}
+p{margin:9px 0}
+small{color:#b6c8ce}
+.scene{
+  display:block;width:100%;height:auto;max-height:230px;object-fit:cover;
+  margin:12px 0 15px;border:1px solid #63909a;border-radius:17px;
+  box-shadow:var(--shadow),inset 0 0 0 4px #071522
+}
+.mon{
+  position:relative;display:flex;align-items:center;gap:13px;
+  margin:10px 0;padding:12px;border:1px solid #42677a;border-radius:16px;
+  background:linear-gradient(135deg,#1d3d4c,#102735 70%);
+  box-shadow:inset 0 1px #ffffff14,0 7px 18px #0005;
+  color:#f6e9cc;overflow:hidden
+}
+.mon:after{
+  content:"";position:absolute;right:-30px;top:-45px;width:120px;height:120px;
+  border-radius:50%;background:radial-gradient(circle,#a4d5ca12,transparent 68%);pointer-events:none
+}
+.mon svg{
+  width:clamp(88px,18vw,126px);height:auto;flex:none;padding:5px;
+  border-radius:13px;background:radial-gradient(circle at 50% 35%,#527b7b55,#091b29);
+  filter:drop-shadow(0 8px 7px #0008)
+}
+.mon div{min-width:0;flex:1}
+.mon strong{font-size:16px;color:#ffe5a0}
+.rar{padding:3px 8px;border:1px solid #ffffff55;border-radius:999px;font-size:10px;letter-spacing:.2px;box-shadow:0 2px 5px #0006}
+.bar{height:11px;margin-top:8px;background:#07131c;border:1px solid #52707a;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px #000}
+.bar b{background:linear-gradient(90deg,#35a96b,#91e66d);border-radius:999px;box-shadow:0 0 10px #57d58a88}
+button{
+  position:relative;min-height:42px;width:100%;margin-top:7px;padding:10px 13px;
+  color:#fff0c8;font:750 13px/1.25 system-ui,sans-serif;letter-spacing:.15px;
+  border:1px solid #a87b39;border-radius:12px;
+  background:linear-gradient(180deg,#526b69,#263f46 55%,#1b303a);
+  box-shadow:inset 0 1px #ffffff2b,inset 0 -3px #0003,0 4px 10px #0005;
+  text-shadow:0 1px 2px #000;transition:transform .12s,filter .12s,border-color .12s
+}
+button:hover:not(:disabled){filter:brightness(1.16);border-color:#f0c66c}
+button:active:not(:disabled){transform:translateY(2px);filter:brightness(.92)}
+button:disabled{opacity:.42;filter:grayscale(.45);box-shadow:none}
+button.on{background:linear-gradient(#a14b37,#612a2b);border-color:#f08a62;color:#fff}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.moves button{margin:0;min-width:0;background:linear-gradient(145deg,#285a6a,#153344);border-color:#4b91a0}
+.moves button:nth-child(4n+1){background:linear-gradient(145deg,#8b4d2e,#482a27);border-color:#c9854c}
+.arena{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  padding:12px;margin:12px 0;border:1px solid #77909a;border-radius:18px;
+  background:radial-gradient(ellipse at 50% 0,#42707a,#183746 55%,#102631);
+  box-shadow:var(--shadow)
+}
+.arena .mon{display:flex;flex-direction:column;text-align:center;min-width:0;margin:0;padding:8px;background:#102633b8}
+.arena .mon svg{width:min(100%,145px)}
+.arena .mon div{width:100%}
+.arena .me svg{transform:scaleX(-1)}
+.msg{
+  margin:10px 0;padding:12px 14px;color:#ffe9b7;
+  border:1px solid #92733d;border-left:4px solid #f3c45d;border-radius:10px;
+  background:linear-gradient(100deg,#3b3020,#1b2930);
+  box-shadow:0 4px 12px #0004
+}
+.row{
+  display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;
+  border:1px solid #35596a;border-radius:13px;
+  background:linear-gradient(120deg,#1b3947,#102633);
+  box-shadow:inset 0 1px #ffffff0d
+}
+.row .ico{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px;background:#091c28;border:1px solid #52717c}
+.row>div{min-width:0;flex:1}
+.row button{width:auto;min-width:94px;margin:0}
+input{
+  width:100%;margin:8px 0;padding:12px 14px;color:#fff0c8;
+  border:1px solid #587888;border-radius:11px;background:#081b27;
+  font:inherit;outline:none
+}
+input:focus{border-color:#e8bc5c;box-shadow:0 0 0 3px #e8bc5c22}
+.hero{width:min(75%,260px);max-height:320px;object-fit:contain;filter:drop-shadow(0 14px 12px #0008)}
+#nav{
+  bottom:0;display:flex;gap:7px;padding:9px 12px max(9px,env(safe-area-inset-bottom));
+  border-top:1px solid #b68b49;border-bottom:0;border-radius:16px 16px 0 0
+}
+#nav button{
+  flex:1;min-width:0;min-height:44px;margin:0;padding:8px 4px;
+  font-size:12px;border-radius:11px;background:linear-gradient(#254b5b,#102a38)
+}
+#nav button:first-child{border-color:#d6ad5c;color:#ffe2a0}
+#app>button{margin-top:9px}
+#app>.moves{margin-top:10px}
+#app>p{color:#d2dfd9}
+#app>p small{color:#a7bdc2}
+@media(min-width:720px){
+  body{padding-top:92px;padding-bottom:35px}
+  #app{padding:26px 30px;border-radius:24px}
+  #nav{position:static;transform:none;width:100%;margin:14px auto 0;border:1px solid #42677a;border-radius:15px;padding:8px}
+  #nav button{font-size:14px}
+  .scene{max-height:300px}
+  .mon{padding:14px 16px}
+}
+@media(max-width:420px){
+  body{padding:76px 9px 94px}
+  header{min-height:59px;padding:8px 13px}
+  header b{font-size:22px}
+  #app{padding:10px;border-radius:15px}
+  .mon{gap:8px;padding:8px}
+  .mon svg{width:88px}
+  .moves{gap:6px}
+  button{font-size:12px;padding:9px 7px}
+  .arena{gap:5px;padding:6px}
+  .arena .mon{padding:5px}
+  #nav{gap:4px;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+  #nav button{font-size:11px;min-height:42px}
+}
+
+</style>
+</head>
+<body>
+<header><b>✦ ЗВЕРОДАР</b><span id="gold"></span></header>
+<div id="app"></div>
+<nav id="nav"></nav>
+<script>
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const DEX = {
+  fire:{n:['Угольк','Пламехвост','Огнегрив','Солнцелис'],c:'#f4793b',t:'огонь',ear:'fox'},
+  water:{n:['Капля','Плескун','Волноцарь','Океаниус'],c:'#3fa7d6',t:'вода',ear:'eyes'},
+  grass:{n:['Мшик','Колючник','Лесовик','Дубохран'],c:'#6aa84f',t:'трава',ear:'spikes'},
+  bat:{n:['Шурх','Искрокрыл','Пеплокрыл','Фениксар'],c:'#8a5bb8',t:'огонь',ear:'wings'},
+  crab:{n:['Клешняк','Панцирник','Крабарон','Рифовладыка'],c:'#d9534f',t:'вода',ear:'claws'},
+  snail:{n:['Листоног','Завиток','Древоспир','Мирокорень'],c:'#c2a23a',t:'трава',ear:'shell'}
+};
+const MOVES = {
+  fire:['Царапина','Искра','Огненный хвост','Пожар'], water:['Шлепок','Брызги','Водяной хлыст','Цунами'],
+  grass:['Тычок','Колючка','Листопад','Гнев леса'], bat:['Укус','Уголёк','Жаркий вихрь','Пепельная буря'],
+  crab:['Щипок','Пузыри','Клешня-молот','Прилив'], snail:['Толчок','Росток','Лоза','Древняя крона']
+};
+const SLOT = [{k:1,acc:100,pp:35,lvl:1},{k:1.4,acc:95,pp:20,lvl:1},{k:1.9,acc:85,pp:10,lvl:5},{k:2.6,acc:75,pp:5,lvl:10}];
+const LOC = {};
+[['town','Городок'],['river','Речной порт'],['stone','Каменск'],['ember','Угольный посад'],['crown','Кронград']]
+  .forEach(([id,n])=>LOC[id]={n:'🏠 '+n,d:'Город: медсестра и магазин.',to:[],wild:[]});
+[['forest','Лес',1,'grass snail fire'],['lake','Озеро',2,'water crab grass'],['meadow','Луг',3,'grass snail bat'],
+ ['swamp','Болото',4,'water snail grass'],['cave','Пещера',6,'bat fire crab'],['hills','Холмы',7,'fire grass bat'],
+ ['beach','Пляж',8,'crab water snail'],['mine','Шахта',10,'bat crab fire'],['thicket','Чаща',12,'grass snail bat'],
+ ['falls','Водопад',14,'water crab grass'],['desert','Пустошь',16,'fire bat snail'],['ruins','Руины',18,'bat grass water'],
+ ['volcano','Вулкан',21,'fire bat'],['reef','Рифы',23,'water crab'],['grove','Древняя роща',26,'grass snail']]
+  .forEach(([id,n,lvl,w])=>LOC[id]={n,get d(){ return `Дикие звери ${lvl}–${maxLvl(this)} уровня.`; },to:[],wild:w.split(' '),lvl});
+['town forest lake meadow river swamp cave hills stone beach mine thicket ember falls desert ruins crown volcano reef grove',
+ 'town lake','forest cave','river beach','stone thicket','ember desert','crown grove']
+  .forEach(p=>p.split(' ').forEach((a,i,l)=>{ const b=l[i+1]; if(b){ LOC[a].to.push(b); LOC[b].to.push(a); } }));
+const towns = () => save.visited.filter(id=>!LOC[id].wild.length).length;
+const QUESTS = [
+  ['Первые шаги','Победите 5 зверей',5,()=>save.wins,{gold:100}],
+  ['Ловец','Поймайте 3 зверей',3,()=>save.team.length-1,{ethers:2,traps:5}],
+  ['Путешественник','Посетите 3 города',3,towns,{berries:2}],
+  ['Чемпион','Победите 50 зверей',50,()=>save.wins,{gold:1000,berries:3}],
+  ['Вся карта','Побывайте в 20 локациях',20,()=>save.visited.length,{gold:1500,berries:5}]
+];
+QUESTS.push(['Охотник на вожаков','Победите 5 вожаков',5,()=>save.bosses.length,{gold:2000,berries:5}],['Заказы','Выполните 10 заказов',10,()=>save.locq.length,{gold:3000,ethers:10}]);
+const RU = {gold:'золото',ethers:'эфир',traps:'ловушки',berries:'ягоды'};
+function claim(i){
+  const [n,,need,got,reward] = QUESTS[i];
+  if(save.done.includes(i) || got()<need) return;
+  for(const k in reward) save[k]+=reward[k];
+  save.done.push(i); msg=`Квест «${n}» выполнен!`; store(); render();
+}
+const maxLvl = L => L.lvl + (L.lvl<3 ? 1 : 2);
+const fill = m => { m.pp ??= SLOT.map(x=>x.pp); return m; };
+const BEATS = {'огонь':'трава','трава':'вода','вода':'огонь'};
+const KEY = 'zverodar';
+let save = null, foe = null, msg = '', screen = 'home';
+try { save = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if(save){ save.potions ??= 3; save.berries ??= 1; save.loc ??= 'town'; save.gold ??= 50; save.ethers ??= 1; save.wins ??= 0; save.mat ??= {}; save.kills ??= {}; save.bosses ??= []; save.locq ??= []; save.nick ??= tg?.initDataUnsafe?.user?.first_name || 'Охотник'; save.hero ??= {cloak:0,hair:0,skin:0}; save.done ??= []; save.visited ??= [save.loc]; save.team.forEach(fill); }
+
+// новые звери
+const NEW = 'wolf|#7d8794|трава|fox|Волчик,Волкодав,Клыкарь,Лютоволк;toad|#5d7a3a|вода|eyes|Жабик,Тиножаб,Болотун,Топеград;boar|#8a5a44|трава|spikes|Хрюк,Секач,Бурелом,Вепрегром;drake|#b23a2e|огонь|wings|Змейка,Крылан,Дракон,Змей Горыныч;scorp|#c98a2b|огонь|claws|Жалик,Скорпус,Жалогор,Пескоцарь;ammon|#4a7f8c|вода|shell|Ракушка,Спирал,Глубинник,Бездна';
+NEW.split(';').forEach(r=>{ const [id,c,t,ear,n]=r.split('|'); DEX[id]={n:n.split(','),c,t,ear}; MOVES[id]=t==='огонь'?['Укус','Уголь','Пламя','Инферно']:t==='вода'?['Удар','Струя','Водоворот','Шторм']:['Бросок','Шип','Корни','Буря листьев']; });
+// предметы: название, форма, цвет, цена продажи
+const SHAPE = { flask:'M12 3h8v8l6 14q1 4-4 4H10q-5 0-4-4l6-14z', berry:'M16 9q12-4 11 9q-3 13-11 11Q8 31 5 18Q4 5 16 9ZM16 9V3l7 1z', star:'M16 2l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z', net:'M16 3a13 13 0 1 0 .1 0ZM16 3v26M3 16h26M7 7l18 18M25 7L7 25', leaf:'M5 27Q3 4 28 4Q28 28 5 27L20 12', gem:'M9 4h14l7 9-14 17L2 13z', fang:'M8 4q18-2 17 6Q22 24 9 29q8-12-1-25z', shell:'M16 28L3 14Q6 3 16 4t13 10zM16 28V5M16 28L8 8M16 28l8-20' };
+const ITEMS = { potions:['Зелье','flask','#d9434f'], berries:['Ягода опыта','berry','#b0448f'], ethers:['Эфир','star','#5aa9e6'], traps:['Ловушка','net','#b9a06a'] };
+const MAT = { forest:['Лесной лист','leaf','#5fa846'], lake:['Жемчужина','gem','#dfe8ee'], meadow:['Медовая ягода','berry','#e0a526'], swamp:['Болотный клык','fang','#7d8f4a'], cave:['Аметист','gem','#9a63c9'], hills:['Орлиное перо','leaf','#c8b08a'], beach:['Морская раковина','shell','#e7a08a'], mine:['Железная руда','gem','#8b929c'], thicket:['Чёрный гриб','flask','#5b4a63'], falls:['Водяная слеза','fang','#4fc3d9'], desert:['Жало','fang','#d0782f'], ruins:['Древняя печать','star','#c9a44c'], volcano:['Огненный камень','gem','#ef5a2a'], reef:['Коралл','shell','#e2557a'], grove:['Сердце рощи','star','#52c28a'] };
+const icon = ([n,sh,c]) => `<svg class="ico" viewBox="0 0 32 32" role="img" aria-label="${n}"><path d="${SHAPE[sh]}" fill="${c}" stroke="#f0dfb0" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const BOSS = {forest:'snail',lake:'toad',meadow:'boar',swamp:'toad',cave:'bat',hills:'wolf',beach:'crab',mine:'scorp',thicket:'boar',falls:'ammon',desert:'scorp',ruins:'drake',volcano:'drake',reef:'ammon',grove:'wolf'};
+const EXTRA = {forest:'wolf boar',lake:'toad ammon',meadow:'boar wolf',swamp:'toad',cave:'scorp',hills:'wolf drake',beach:'ammon',mine:'scorp',thicket:'wolf boar',falls:'ammon toad',desert:'scorp drake',ruins:'drake',volcano:'drake scorp',reef:'ammon',grove:'boar'};
+for(const id in EXTRA) LOC[id].wild.push(...EXTRA[id].split(' '));
+let tab = 0, searched = 0;
+function setTab(i){ tab=i; msg=''; render(); }
+const tabs = (a,b) => `<div class="moves">${[a,b].map((t,i)=>`<button class="${tab===i?'on':''}" onclick="setTab(${i})">${t}</button>`).join('')}</div>`;
+const row = (it,text,extra='') => `<div class="mon row">${icon(it)}<div><b>${it[0]}</b><br><small>${text}</small>${extra}</div></div>`;
+function give(k,n=1){ save.mat[k]=(save.mat[k]||0)+n; }
+function loot(f){
+  const id = save.loc; save.kills[id]=(save.kills[id]||0)+1;
+  if(f.boss){ if(rnd(1,5)===1){ give(id); msg+=` Редкий трофей: ${MAT[id][0]}!`; } save.gold+=f.lvl*30; save.berries++; if(!save.bosses.includes(id)) save.bosses.push(id); msg+=` Вожак повержен! +${f.lvl*30} золота и ягода.`; }
+  else if(rnd(1,RAR[f.r||0][2])===1){ give(id); msg+=` Добыча: ${MAT[id][0]}.`; }
+}
+function boss(){
+  if(me().hp<=0 || (save.kills[save.loc]||0)<5) return;
+  foe = make(BOSS[save.loc], maxLvl(LOC[save.loc])+2); foe.boss = true; foe.hp = maxHp(foe);
+  msg = 'Вожак выходит на бой!'; render();
+}
+function explore(){
+  if(Date.now()-searched<30000){ msg='Здесь всё осмотрено. Подождите полминуты.'; return render(); }
+  searched = Date.now(); const r = rnd(1,10), L = LOC[save.loc];
+  if(rnd(1,50)===1){ give(save.loc); msg='Редкая находка: '+MAT[save.loc][0]; }
+  else if(r<=7){ const g=rnd(5,10)+L.lvl*3; save.gold+=g; msg=`Тайник: ${g} золота.`; }
+  else if(r<=9){ const k=['potions','traps','ethers'][rnd(0,2)]; save[k]++; msg='Вы нашли: '+ITEMS[k][0]; }
+  else msg='Ничего, только следы.';
+  store(); render();
+}
+function sell(k){ const n=save.mat[k]||0; if(!n) return; const g=n*(5+LOC[k].lvl*3); save.gold+=g; save.mat[k]=0; msg=`Продано за ${g} золота.`; store(); render(); }
+function turnIn(k){ if(save.locq.includes(k) || (save.mat[k]||0)<1) return; save.mat[k]-=1; save.gold+=LOC[k].lvl*40+50; save.potions+=2; save.ethers++; save.locq.push(k); msg='Заказ выполнен!'; store(); render(); }
+// редкость: название, цвет, шанс трофея 1 к N, прибавка здоровья и урона
+const RAR = [['Обычный','#77736c',50,0],['Необычный','#2f8f4e',25,4],['Редкий','#2e6fd0',10,9],['Ультраредкий','#b23ad0',3,16]];
+const rarity = () => { const r = Math.random()*100; return r<1 ? 3 : r<6 ? 2 : r<22 ? 1 : 0; };
+const badge = m => { const [n,c] = RAR[m.r||0]; return `<span class="rar" style="background:${c}">${n}</span>`; };
+const stage = m => m.lvl>=25 ? 3 : m.lvl>=15 ? 2 : m.lvl>=5 ? 1 : 0;
+const name = m => (m.boss?'Вожак ':'') + DEX[m.id].n[stage(m)];
+function art(m){
+  const k = DEX[m.id].ear, s = stage(m), c = DEX[m.id].c, gold = '#ffd23f';
+  const vol = `url(#v${c.slice(1)})`;
+  const defs = `<defs><radialGradient id="v${c.slice(1)}" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="${c}"/><stop offset="1" stop-color="#160b10"/></radialGradient></defs>`;
+  const P = (d,f=vol) => `<path d="${d}" fill="${f}" stroke="#2a2140" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const E = (x,y,a,b,f=vol) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" stroke="#2a2140" stroke-width="3.5"/>`;
+  const eye = (x,y) => { const d = x<60?1:-1; return P(`M${x-8} ${y-4*d}L${x+8} ${y+4*d}Q${x} ${y+9} ${x-8} ${y-4*d}Z`,'#ffb31a') + `<path d="M${x} ${y-1}v6" stroke="#2a0000" stroke-width="2.5"/>`; };
+  const face = (x,y,w) => eye(x-w,y) + eye(x+w,y) + P(`M${x-10} ${y+15}l3-5 4 4 3-4 3 4 4-4 3 5Z`,'#eee');
+  const feet = y => E(45,y,11,6) + E(76,y,11,6);
+  let g = '';
+  if(k==='fox') g = P(s>1?'M82 88Q122 90 110 40Q108 62 96 56Q104 76 80 74Z':'M80 88Q112 86 104 54Q96 74 78 74Z') + P('M94 84Q108 76 105 60Q100 74 90 74Z',gold)
+    + E(68,82,24,20) + P('M52 85V110H62V90ZM74 92V110H84V85Z') + P('M28 40L24 8L48 30ZM72 40L76 8L52 30Z') + E(50,48,27,23) + E(50,58,14,10,'#fff') + face(50,43,11);
+  if(k==='eyes') g = E(28,96,18,11) + E(92,96,18,11) + E(60,78,32,26) + E(60,88,20,14,'#e8f6ff') + P('M34 80Q22 98 30 108H44L42 90ZM86 80Q98 98 90 108H76L78 90Z') + E(42,48,13,13) + E(78,48,13,13) + E(60,62,30,20) + face(60,48,18);
+  if(k==='spikes') g = P('M22 98L10 82L24 78L12 60L30 60L24 36L46 46L50 20L66 40L82 22L86 48L108 40L98 62L116 72L100 80L108 100Z','#3d6b35') + E(60,82,30,24) + E(60,90,18,14,'#efe3c0') + feet(108) + E(60,58,22,19) + face(60,52,9) + E(60,60,4,3,'#132b28');
+  if(k==='wings') g = P('M42 60L4 28L8 78L20 68L26 88L36 76L46 90ZM78 60L116 28L112 78L100 68L94 88L84 76L74 90Z') + E(60,80,19,24) + E(60,86,10,13,'#e7d8f5') + feet(106) + P('M40 40L34 8L56 28ZM80 40L86 8L64 28Z') + E(60,46,24,21) + face(60,42,10);
+  if(k==='claws') g = P('M30 86L12 96L8 110M36 94L24 104L24 112M90 86L108 96L112 110M84 94L96 104L96 112','none')
+    + P('M34 72Q4 70 8 36L20 50L28 32Q46 50 34 72ZM86 72Q116 70 112 36L100 50L92 32Q74 50 86 72Z') + E(60,82,36,24) + E(60,92,22,11,'#f6c3b5') + P('M48 62V48M72 62V48','none') + face(60,46,12);
+  if(k==='shell') g = P('M8 110Q14 94 40 98L44 62Q60 52 72 66L76 98L112 106V112H10Z') + E(82,72,30,30,'#8b5a2b') + P('M82 54a18 18 0 1 1-18 18a11 11 0 1 1 18 8','none') + P('M48 62L42 34M66 62L72 34','none') + eye(42,32) + eye(72,32) + P('M50 76Q57 84 64 76','none');
+  const back = s>2 ? `<circle cx="60" cy="62" r="56" fill="${gold}" opacity=".3"/>` : '';
+  const mark = s>0 ? P('M60 76l7 9-7 9-7-9Z',gold) : '';
+  const horns = s>1 ? P('M44 30L30 6L54 24ZM76 30L90 6L66 24Z','#fff') : '';
+  const crown = s>2 ? P('M44 24L40 2L52 12L60 0L68 12L80 2L76 24Z',gold) : '';
+  const z = [0.75,0.85,0.93,1][s];
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${name(m)}">${defs}${back}<ellipse cx="60" cy="115" rx="${42*z}" ry="5" fill="#000" opacity=".18"/><g><g style="transform:scale(${z})">${g}${mark}${horns}${crown}</g></g></svg>`;
+}
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const maxHp = m => 30 + m.lvl*8 + stage(m)*15 + (m.boss ? 30+m.lvl*6 : 0) + (RAR[m.r||0][3])*3;
+const make = (id,lvl) => { const m={id,lvl,xp:0}; m.hp=maxHp(m); return fill(m); };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+const me = () => save.team[save.active];
+const card = m => `<div class="mon">${art(m)}<div><strong>${name(m)}</strong> ${badge(m)}<br>, ур. ${m.lvl}<br>${DEX[m.id].t}, здоровье ${m.hp}/${maxHp(m)}<div class="bar"><b style="width:${100*m.hp/maxHp(m)}%"></b></div></div></div>`;
+const btn = (text,act,off) => `<button onclick="${act}" ${off?'disabled':''}>${text}</button>`;
+
+function scene(L){
+  const n = L.n, has = (...w) => w.some(x=>n.includes(x));
+  const [sky,ground] = has('Пещера','Шахта') ? ['#3b3550','#5c5368'] : has('Вулкан') ? ['#c9654a','#4a3232']
+    : has('Пустошь','Руины','Пляж') ? ['#f5cf8e','#d9b26a'] : has('Озеро','Рифы','Водопад') ? ['#a9d8f0','#3f8fc0']
+    : has('Болото') ? ['#a8b89a','#56663f'] : ['#a9d8f0','#7aad4c'];
+  const o = 'stroke="#2a2140" stroke-width="3" stroke-linejoin="round"';
+  const tree = x => `<path d="M${x-5} 74h10v24h-10z" fill="#9a6235" ${o}/><path d="M${x-22} 70a15 15 0 0 1 6-27a17 17 0 0 1 32 0a15 15 0 0 1 6 27z" fill="#48b84a" ${o}/>`;
+  const house = x => `<path d="M${x} 62h44v34h-44z" fill="#fff0c2" ${o}/><path d="M${x-7} 64l29-28 29 28z" fill="#ff6257" ${o}/><path d="M${x+16} 96v-16a6 7 0 0 1 12 0v16z" fill="#9a6235" ${o}/>`;
+  const rock = x => `<path d="M${x-34} 98q8-42 26-44t18 14q22-8 24 30z" fill="#8d829e" ${o}/>`;
+  const cloud = (x,y) => `<path d="M${x} ${y}a10 10 0 0 1 8-15a14 14 0 0 1 26 0a10 10 0 0 1 6 15z" fill="#fff" ${o}/>`;
+  const things = !L.wild.length ? house(30)+house(130)+house(240) : has('Лес','Чаща','роща') ? [30,70,250,285].map(tree).join('')
+    : has('Пещера','Шахта','Вулкан','Холмы','Руины') ? rock(60)+rock(255) : tree(35)+tree(285);
+  return `<svg class="scene" viewBox="0 0 320 120"><rect width="320" height="120" fill="${sky}"/><circle cx="185" cy="30" r="17" fill="#ffe45c" ${o}/>${cloud(55,32)}${cloud(235,40)}<path d="M0 88Q80 70 170 90T320 82V120H0Z" fill="${ground}" ${o}/>${things}</svg>`;
+}
+const esc = t => String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LOOK = { cloak:['#6b1d1d','#1d3a5c','#27452a','#3d2457'], hair:['#1c1410','#7a4a1e','#c9a44c','#b8b8bc'], skin:['#e8b98f','#c68a5e','#8d5a3b'] };
+function hero(){
+  const h = save.hero, c = LOOK.cloak[h.cloak], hr = LOOK.hair[h.hair], sk = LOOK.skin[h.skin];
+  const G = (id,a,b) => `<linearGradient id="${id}" x1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const P = (d,f) => `<path d="${d}" fill="${f}" stroke="#0a0708" stroke-width="2" stroke-linejoin="round"/>`;
+  return `<svg class="hero" viewBox="0 0 160 300" role="img" aria-label="Аватар"><defs>${G('hc',c,'#0d0809')}${G('hm','#c9ccd2','#33363d')}${G('hl','#6b4a30','#1c120b')}</defs>
+  <ellipse cx="80" cy="290" rx="55" ry="7" opacity=".5"/>${P('M48 80Q18 170 24 268L52 250L68 278L80 252L96 278L110 250L138 268Q142 170 112 80Z','url(#hc)')}
+  ${P('M57 170L52 280H74L80 200L86 280H108L103 170Z','url(#hl)')}${P('M50 260H75V288H44ZM85 260H110L116 288H85Z','url(#hm)')}
+  ${P('M55 82L80 74L105 82L102 178H58Z','url(#hl)')}${P('M62 90L80 84L98 90L94 140L80 154L66 140Z','url(#hm)')}
+  ${P('M56 86L40 150L50 176L60 172L58 150L68 100ZM104 86L120 150L110 176L100 172L102 150L92 100Z','url(#hl)')}
+  ${P('M40 152L52 148L60 174L48 180ZM120 152L108 148L100 174L112 180Z','url(#hm)')}${P('M38 100Q36 74 66 78L62 102ZM122 100Q124 74 94 78L98 102Z','url(#hm)')}
+  ${P('M58 164H102V178H58Z','#2a1a0e')}${P('M74 162H86V180H74Z','#c9a44c')}${P('M71 62H89V84H71Z',sk)}${P('M61 38Q61 16 80 16T99 38Q99 68 80 74Q61 68 61 38Z',sk)}
+  ${P('M57 48Q50 8 80 8T103 48L94 30Q82 38 66 30Z',hr)}<path d="M68 44l9 2M92 44l-9 2M74 60h12" stroke="#160b08" stroke-width="2.5"/></svg>`;
+}
+function restyle(k){ save.hero[k]=(save.hero[k]+1)%LOOK[k].length; store(); render(); }
+function rename(){ const v = nick.value.trim().slice(0,16); if(v){ save.nick=v; msg='Никнейм сохранён.'; store(); render(); } }
+function render(){
+  gold.textContent = save ? '💰 '+save.gold : '';
+  nav.innerHTML = save && !foe ? btn('🗺️ Мир',"go('home')") + btn('🎒 Вещи',"go('bag')") + btn('📜 Квесты',"go('quests')") + btn('☰ Меню',"go('menu')") : '';
+  nav.style.display = nav.innerHTML ? 'flex' : 'none';
+  let h = msg ? `<p class="msg">${msg}</p>` : '';
+  if(!save){
+    h = '<p>Выберите первого зверя.</p>' + ['fire','water','grass'].map(id =>
+      card(make(id,1)) + btn('Взять: '+DEX[id].n[0], `start('${id}')`)).join('');
+  } else if(screen==='bag'){
+    h += '<h2>Инвентарь</h2>' + tabs('Припасы','Добыча');
+    if(tab===0) h += card(me()) + Object.entries(ITEMS).map(([k,it])=>row(it,`В сумке: ${save[k]}`,
+      k==='potions' ? btn('Выпить (+30)','drink()',!save[k]||me().hp===maxHp(me())) : k==='berries' ? btn('Дать зверю (+1 уровень)','berry()',!save[k]) : k==='ethers' ? btn('Вернуть атаки','ether()',!save[k]) : '')).join('');
+    else h += Object.entries(MAT).map(([k,it])=>row(it,`${save.mat[k]||0} шт. · ${LOC[k].n}`, LOC[save.loc].wild.length ? '' : btn(`Продать всё, по ${5+LOC[k].lvl*3}`,`sell('${k}')`,!save.mat[k]))).join('');
+  } else if(screen==='shop'){
+    h += '<h2>Магазин</h2>' + SHOP.map(([k,,p])=>row(ITEMS[k],`${p} золота · есть ${save[k]}`,btn('Купить',`buy('${k}')`,save.gold<p))).join('') + btn('Назад',"go('home')");
+  } else if(screen==='quests'){
+    h += '<h2>Квесты</h2>' + tabs('Главные','Заказы и вожаки');
+    if(tab===1) h += Object.entries(MAT).map(([k,it])=>row(it,`${LOC[k].n}: принесите 1 трофей (${Math.min(save.mat[k]||0,1)}/1). Награда: ${LOC[k].lvl*40+50} золота, 2 зелья, эфир. Вожак ${save.bosses.includes(k)?'повержен':'жив'}.`, btn(save.locq.includes(k)?'Выполнено':'Сдать',`turnIn('${k}')`,save.locq.includes(k)||(save.mat[k]||0)<1))).join('');
+    else h += QUESTS.map(([n,d,need,got,reward],i)=>`<p><b>${n}</b>: ${d} (${Math.min(got(),need)}/${need})<br><small>Награда: ${Object.entries(reward).map(([k,v])=>RU[k]+' '+v).join(', ')}</small></p>`
+      + btn(save.done.includes(i)?'Получено':'Забрать награду',`claim(${i})`,save.done.includes(i)||got()<need)).join('') + btn('Назад',"go('home')");
+  } else if(screen==='menu'){
+    h += '<h2>Меню</h2>' + btn('👤 Профиль',"go('profile')") + btn('🐾 Команда и мир',"go('home')") + btn('🎒 Инвентарь',"go('bag')") + btn('📜 Квесты',"go('quests')");
+  } else if(screen==='profile'){
+    h += `<h2>${esc(save.nick)}</h2>${hero()}<p>Побед: ${save.wins}. Зверей: ${save.team.length}. Локаций: ${save.visited.length}/20. Квестов: ${save.done.length}/${QUESTS.length}.</p>`
+      + `<input id="nick" maxlength="16" value="${esc(save.nick)}">` + btn('Сохранить никнейм','rename()')
+      + '<div class="moves">' + btn('Цвет плаща',"restyle('cloak')") + btn('Цвет волос',"restyle('hair')") + btn('Цвет кожи',"restyle('skin')") + btn('Назад',"go('menu')") + '</div>';
+  } else if(screen==='nurse'){
+    h += '<div class="mon"><span style="font-size:64px">👩‍⚕️</span><div><strong>Медсестра Мята</strong><br>Лечение платное. Если золота не хватит, окажу первую помощь бесплатно.</div></div>'
+      + (price() ? (save.gold<price() ? btn(`Лечение стоит ${price()} золота`,'',true) + btn('Первая помощь (бесплатно)','aid()') : btn(`Вылечить команду за ${price()} золота`,'heal()')) : btn('Все здоровы','',true)) + btn('Назад',"go('home')");
+  } else if(foe){
+    h += `<div class="arena"><div class="me">${card(me())}</div><div>${card(foe)}</div></div>` + moveButtons() + btn(`Бросить ловушку (${save.traps})`,'catchIt()',!save.traps||foe.boss)
+      + btn(`Выпить зелье (${save.potions})`,'drink()',!save.potions || me().hp===maxHp(me())) + btn('Убежать','run()');
+  } else {
+    const L = LOC[save.loc];
+    h += `<h2>${L.n}</h2>${scene(L)}<p>${L.d}</p>` + card(me())
+      + (L.wild.length ? btn('⚔️ Искать зверя','search()') + '<div class="moves">' + btn('🔍 Осмотреться','explore()') + btn((save.kills[save.loc]||0)<5 ? `👑 Вожак: ${save.kills[save.loc]||0}/5` : '👑 Бросить вызов','boss()',(save.kills[save.loc]||0)<5) + '</div>' + row(MAT[save.loc],`Местная добыча. Заказ: ${save.locq.includes(save.loc)?'выполнен':Math.min(save.mat[save.loc]||0,1)+'/1'}. Звери: ${[...new Set(L.wild)].map(i=>DEX[i].n[0]).join(', ')}`) + `<button class="${save.aggro?'on':''}" onclick="toggleAggro()">⚔️ Режим нападения: ${save.aggro?'включён':'выключен'}</button>` : btn('К медсестре',"go('nurse')") + btn('Магазин',"go('shop')"))
+     
+      + '<h3>Переходы</h3><div class="moves">' + L.to.map(id=>btn(LOC[id].n+(LOC[id].lvl?`, ур. ${LOC[id].lvl}–${maxLvl(LOC[id])}`:''),`walk('${id}')`)).join('') + '</div>'
+      + `<h3>Ваша команда: ${save.team.length}</h3>`
+      + save.team.map((m,i) => i===save.active ? '' : card(m) + btn('Выбрать',`pick(${i})`)).join('');
+  }
+  app.innerHTML = h;
+}
+const SHOP = [['potions','🧪 Зелье',30],['traps','🕸️ Ловушка',20],['ethers','✨ Эфир',60],['berries','🍓 Ягода опыта',150]];
+function buy(k){ const p = SHOP.find(x=>x[0]===k)[2]; if(save.gold<p) return; save.gold-=p; save[k]++; msg='Куплено!'; store(); render(); }
+function ether(){ if(!save.ethers) return; save.ethers--; me().pp=SLOT.map(x=>x.pp); msg='Атаки восстановлены.'; store(); render(); }
+function go(s){ tab=0; screen=s; msg=''; render(); }
+function start(id){ save={team:[make(id,1)],active:0,loc:'town',traps:5,potions:3,berries:1,gold:50,ethers:1,wins:0,mat:{},kills:{},bosses:[],locq:[],nick:tg?.initDataUnsafe?.user?.first_name||'Охотник',hero:{cloak:0,hair:0,skin:0},done:[],visited:['town']}; msg='Отправляйтесь на поиски!'; store(); render(); }
+function search(){
+  if(me().hp<=0){ msg='Зверь без сил. Сходите к медсестре.'; return render(); }
+  const L = LOC[save.loc], ids = L.wild;
+  foe = make(ids[rnd(0,ids.length-1)], rnd(L.lvl, maxLvl(L)));
+  foe.r = rarity(); foe.hp = maxHp(foe); msg = `Появился дикий ${name(foe)}! ${badge(foe)}`; render();
+}
+function levelUp(m){
+  const old = name(m), s = stage(m);
+  m.lvl++; if(stage(m)>s) msg += ` ${old} эволюционирует в ${name(m)}!`; else msg += ' Новый уровень!';
+  m.hp = maxHp(m);
+}
+function strike(a,d,i){
+  const sl = SLOT[i] || {k:0.7,acc:100}, move = MOVES[a.id][i] || 'Отчаянный удар';
+  if(rnd(1,100)>sl.acc) return `${name(a)}: «${move}», мимо. `;
+  const strong = i>0 && BEATS[DEX[a.id].t]===DEX[d.id].t;
+  const dmg = Math.round((rnd(5,8)+a.lvl*2+stage(a)*3+RAR[a.r||0][3]/2)*sl.k*(strong?1.5:1));
+  d.hp = Math.max(0, d.hp-dmg);
+  return `${name(a)}: «${move}», урон ${dmg}${strong?' (сильный удар)':''}. `;
+}
+function foeTurn(){
+  const known = SLOT.map((x,i)=>i).filter(i=>foe.lvl>=SLOT[i].lvl);
+  msg += strike(foe, me(), known[rnd(0,known.length-1)]);
+  if(me().hp===0){ msg+='Вы проиграли и вернулись в город.'; foe=null; save.loc=save.home||'town'; }
+}
+function attack(i){
+  if(i>=0) me().pp[i]--;
+  msg = strike(me(), foe, i);
+  if(foe.hp===0){
+    const m = me(); m.xp += foe.lvl*10; msg += 'Победа!'; save.wins++; loot(foe);
+    const g = foe.lvl*5+rnd(5,15); save.gold += g; msg += ` +${g} золота.`;
+    while(m.xp >= m.lvl*20){ m.xp -= m.lvl*20; levelUp(m); }
+    if(rnd(1,10)===1){ save.potions++; msg+=' Найдено зелье.'; }
+    if(rnd(1,50)===1){ save.berries++; msg+=' Найдена ягода.'; }
+    foe = null;
+  } else foeTurn();
+  store(); render();
+}
+function moveButtons(){
+  const m = me(); let any = false;
+  const h = SLOT.map((x,i)=>{
+    if(m.lvl<x.lvl) return btn(`Откроется на ${x.lvl} ур.`,'',true);
+    if(m.pp[i]>0) any = true;
+    return btn(`${MOVES[m.id][i]}<br><small>${i?DEX[m.id].t:'обычная'}, точность ${x.acc}%, ${m.pp[i]}/${x.pp}</small>`,`attack(${i})`,!m.pp[i]);
+  }).join('');
+  return `<div class="moves">${h}</div>` + (any ? '' : btn('Отчаянный удар','attack(-1)'));
+}
+let wait = 0;
+const nextWait = () => rnd(5,10);
+function toggleAggro(){ save.aggro=!save.aggro; wait=nextWait(); msg = save.aggro?'Будьте начеку: звери нападают сами.':'Звери больше не нападают.'; store(); render(); }
+function tick(){
+  if(!save?.aggro || foe || screen!=='home' || !LOC[save.loc].wild.length || me().hp<=0 || globalThis.document?.hidden) return;
+  if(--wait>0) return;
+  wait = nextWait(); search();
+  msg = `${name(foe)} нападает! ${badge(foe)} `; foeTurn(); store(); render();
+}
+function walk(id){ wait=nextWait(); save.loc=id; if(!save.visited.includes(id)) save.visited.push(id); if(!LOC[id].wild.length) save.home=id; msg=''; store(); render(); }
+function catchIt(){
+  if(!save.traps || foe.boss) return;
+  save.traps--;
+  if(Math.random() < 0.9-0.7*foe.hp/maxHp(foe)){ save.team.push(foe); msg = name(foe)+' теперь в команде!'; foe=null; }
+  else { msg='Вырвался! '; foeTurn(); }
+  store(); render();
+}
+function drink(){
+  if(!save.potions) return;
+  save.potions--; me().hp = Math.min(maxHp(me()), me().hp+30); msg='Зелье выпито. ';
+  if(foe) foeTurn();
+  store(); render();
+}
+function berry(){ if(!save.berries) return; save.berries--; msg=''; levelUp(me()); store(); render(); }
+const hurt = m => m.hp<maxHp(m) || m.pp.some((p,i)=>p<SLOT[i].pp);
+const price = () => save.team.filter(hurt).reduce((sum,m)=>sum+5+m.lvl*2,0);
+function heal(){
+  const cost = price();
+  if(!cost || save.gold<cost) return;
+  save.gold-=cost; save.team.forEach(m=>{ m.hp=maxHp(m); m.pp=SLOT.map(x=>x.pp); }); save.traps=Math.max(5,save.traps);
+  msg=`Команда здорова. Заплачено ${cost} золота.`; store(); render();
+}
+function aid(){
+  save.team.forEach(m=>{ m.hp=Math.max(m.hp,Math.ceil(maxHp(m)/2)); m.pp[0]=SLOT[0].pp; });
+  msg='Первая помощь оказана: половина здоровья и первая атака.'; store(); render();
+}
+function run(){ foe=null; msg='Вы убежали.'; render(); }
+function pick(i){ save.active=i; msg='Выбран '+name(me()); store(); render(); }
+render();
+setInterval(tick,1000);
+</script>
+</body>
+</html>
