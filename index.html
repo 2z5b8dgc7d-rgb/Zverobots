@@ -61,6 +61,7 @@ button,.moves button,nav button{text-shadow:0 2px 2px #000;box-shadow:inset 0 1p
 button:active{transform:translateY(2px)}
 input{width:100%;padding:11px;font:16px inherit;background:#0c0b0b;color:#e3cf9f;border:1px solid var(--line)}
 .hero{display:block;width:75%;margin:auto;filter:drop-shadow(0 10px 8px #000)}
+.row{padding:6px 8px}.row .ico{width:44px;height:44px;flex:none}.row button{padding:8px}
 </style>
 </head>
 <body>
@@ -91,7 +92,7 @@ const LOC = {};
  ['beach','Пляж',8,'crab water snail'],['mine','Шахта',10,'bat crab fire'],['thicket','Чаща',12,'grass snail bat'],
  ['falls','Водопад',14,'water crab grass'],['desert','Пустошь',16,'fire bat snail'],['ruins','Руины',18,'bat grass water'],
  ['volcano','Вулкан',21,'fire bat'],['reef','Рифы',23,'water crab'],['grove','Древняя роща',26,'grass snail']]
-  .forEach(([id,n,lvl,w])=>LOC[id]={n,d:`Дикие звери от ${lvl} уровня.`,to:[],wild:w.split(' '),lvl});
+  .forEach(([id,n,lvl,w])=>LOC[id]={n,get d(){ return `Дикие звери ${lvl}–${maxLvl(this)} уровня.`; },to:[],wild:w.split(' '),lvl});
 ['town forest lake meadow river swamp cave hills stone beach mine thicket ember falls desert ruins crown volcano reef grove',
  'town lake','forest cave','river beach','stone thicket','ember desert','crown grove']
   .forEach(p=>p.split(' ').forEach((a,i,l)=>{ const b=l[i+1]; if(b){ LOC[a].to.push(b); LOC[b].to.push(a); } }));
@@ -103,6 +104,7 @@ const QUESTS = [
   ['Чемпион','Победите 50 зверей',50,()=>save.wins,{gold:1000,berries:3}],
   ['Вся карта','Побывайте в 20 локациях',20,()=>save.visited.length,{gold:1500,berries:5}]
 ];
+QUESTS.push(['Охотник на вожаков','Победите 5 вожаков',5,()=>save.bosses.length,{gold:2000,berries:5}],['Заказы','Выполните 10 заказов',10,()=>save.locq.length,{gold:3000,ethers:10}]);
 const RU = {gold:'золото',ethers:'эфир',traps:'ловушки',berries:'ягоды'};
 function claim(i){
   const [n,,need,got,reward] = QUESTS[i];
@@ -110,15 +112,53 @@ function claim(i){
   for(const k in reward) save[k]+=reward[k];
   save.done.push(i); msg=`Квест «${n}» выполнен!`; store(); render();
 }
+const maxLvl = L => L.lvl + (L.lvl<3 ? 1 : 2);
 const fill = m => { m.pp ??= SLOT.map(x=>x.pp); return m; };
 const BEATS = {'огонь':'трава','трава':'вода','вода':'огонь'};
 const KEY = 'zverodar';
 let save = null, foe = null, msg = '', screen = 'home';
 try { save = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if(save){ save.potions ??= 3; save.berries ??= 1; save.loc ??= 'town'; save.gold ??= 50; save.ethers ??= 1; save.wins ??= 0; save.nick ??= tg?.initDataUnsafe?.user?.first_name || 'Охотник'; save.hero ??= {cloak:0,hair:0,skin:0}; save.done ??= []; save.visited ??= [save.loc]; save.team.forEach(fill); }
+if(save){ save.potions ??= 3; save.berries ??= 1; save.loc ??= 'town'; save.gold ??= 50; save.ethers ??= 1; save.wins ??= 0; save.mat ??= {}; save.kills ??= {}; save.bosses ??= []; save.locq ??= []; save.nick ??= tg?.initDataUnsafe?.user?.first_name || 'Охотник'; save.hero ??= {cloak:0,hair:0,skin:0}; save.done ??= []; save.visited ??= [save.loc]; save.team.forEach(fill); }
 
+// новые звери
+const NEW = 'wolf|#7d8794|трава|fox|Волчик,Волкодав,Клыкарь,Лютоволк;toad|#5d7a3a|вода|eyes|Жабик,Тиножаб,Болотун,Топеград;boar|#8a5a44|трава|spikes|Хрюк,Секач,Бурелом,Вепрегром;drake|#b23a2e|огонь|wings|Змейка,Крылан,Дракон,Змей Горыныч;scorp|#c98a2b|огонь|claws|Жалик,Скорпус,Жалогор,Пескоцарь;ammon|#4a7f8c|вода|shell|Ракушка,Спирал,Глубинник,Бездна';
+NEW.split(';').forEach(r=>{ const [id,c,t,ear,n]=r.split('|'); DEX[id]={n:n.split(','),c,t,ear}; MOVES[id]=t==='огонь'?['Укус','Уголь','Пламя','Инферно']:t==='вода'?['Удар','Струя','Водоворот','Шторм']:['Бросок','Шип','Корни','Буря листьев']; });
+// предметы: название, форма, цвет, цена продажи
+const SHAPE = { flask:'M12 3h8v8l6 14q1 4-4 4H10q-5 0-4-4l6-14z', berry:'M16 9q12-4 11 9q-3 13-11 11Q8 31 5 18Q4 5 16 9ZM16 9V3l7 1z', star:'M16 2l4 10 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z', net:'M16 3a13 13 0 1 0 .1 0ZM16 3v26M3 16h26M7 7l18 18M25 7L7 25', leaf:'M5 27Q3 4 28 4Q28 28 5 27L20 12', gem:'M9 4h14l7 9-14 17L2 13z', fang:'M8 4q18-2 17 6Q22 24 9 29q8-12-1-25z', shell:'M16 28L3 14Q6 3 16 4t13 10zM16 28V5M16 28L8 8M16 28l8-20' };
+const ITEMS = { potions:['Зелье','flask','#d9434f'], berries:['Ягода опыта','berry','#b0448f'], ethers:['Эфир','star','#5aa9e6'], traps:['Ловушка','net','#b9a06a'] };
+const MAT = { forest:['Лесной лист','leaf','#5fa846'], lake:['Жемчужина','gem','#dfe8ee'], meadow:['Медовая ягода','berry','#e0a526'], swamp:['Болотный клык','fang','#7d8f4a'], cave:['Аметист','gem','#9a63c9'], hills:['Орлиное перо','leaf','#c8b08a'], beach:['Морская раковина','shell','#e7a08a'], mine:['Железная руда','gem','#8b929c'], thicket:['Чёрный гриб','flask','#5b4a63'], falls:['Водяная слеза','fang','#4fc3d9'], desert:['Жало','fang','#d0782f'], ruins:['Древняя печать','star','#c9a44c'], volcano:['Огненный камень','gem','#ef5a2a'], reef:['Коралл','shell','#e2557a'], grove:['Сердце рощи','star','#52c28a'] };
+const icon = ([n,sh,c]) => `<svg class="ico" viewBox="0 0 32 32" role="img" aria-label="${n}"><path d="${SHAPE[sh]}" fill="${c}" stroke="#f0dfb0" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const BOSS = {forest:'snail',lake:'toad',meadow:'boar',swamp:'toad',cave:'bat',hills:'wolf',beach:'crab',mine:'scorp',thicket:'boar',falls:'ammon',desert:'scorp',ruins:'drake',volcano:'drake',reef:'ammon',grove:'wolf'};
+const EXTRA = {forest:'wolf boar',lake:'toad ammon',meadow:'boar wolf',swamp:'toad',cave:'scorp',hills:'wolf drake',beach:'ammon',mine:'scorp',thicket:'wolf boar',falls:'ammon toad',desert:'scorp drake',ruins:'drake',volcano:'drake scorp',reef:'ammon',grove:'boar'};
+for(const id in EXTRA) LOC[id].wild.push(...EXTRA[id].split(' '));
+let tab = 0, searched = 0;
+function setTab(i){ tab=i; msg=''; render(); }
+const tabs = (a,b) => `<div class="moves">${[a,b].map((t,i)=>`<button class="${tab===i?'on':''}" onclick="setTab(${i})">${t}</button>`).join('')}</div>`;
+const row = (it,text,extra='') => `<div class="mon row">${icon(it)}<div><b>${it[0]}</b><br><small>${text}</small>${extra}</div></div>`;
+function give(k,n=1){ save.mat[k]=(save.mat[k]||0)+n; }
+function loot(f){
+  const id = save.loc; save.kills[id]=(save.kills[id]||0)+1;
+  if(f.boss){ give(id,3); save.gold+=f.lvl*30; save.berries++; if(!save.bosses.includes(id)) save.bosses.push(id); msg+=` Вожак повержен! +${f.lvl*30} золота, ягода и 3 трофея.`; }
+  else if(Math.random()<0.6){ give(id); msg+=` Добыча: ${MAT[id][0]}.`; }
+}
+function boss(){
+  if(me().hp<=0 || (save.kills[save.loc]||0)<5) return;
+  foe = make(BOSS[save.loc], maxLvl(LOC[save.loc])+2); foe.boss = true; foe.hp = maxHp(foe);
+  msg = 'Вожак выходит на бой!'; render();
+}
+function explore(){
+  if(Date.now()-searched<30000){ msg='Здесь всё осмотрено. Подождите полминуты.'; return render(); }
+  searched = Date.now(); const r = rnd(1,10), L = LOC[save.loc];
+  if(r<=4){ give(save.loc); msg='Вы нашли: '+MAT[save.loc][0]; }
+  else if(r<=7){ const g=rnd(5,10)+L.lvl*3; save.gold+=g; msg=`Тайник: ${g} золота.`; }
+  else if(r<=9){ const k=['potions','traps','ethers'][rnd(0,2)]; save[k]++; msg='Вы нашли: '+ITEMS[k][0]; }
+  else msg='Ничего, только следы.';
+  store(); render();
+}
+function sell(k){ const n=save.mat[k]||0; if(!n) return; const g=n*(5+LOC[k].lvl*3); save.gold+=g; save.mat[k]=0; msg=`Продано за ${g} золота.`; store(); render(); }
+function turnIn(k){ if(save.locq.includes(k) || (save.mat[k]||0)<5) return; save.mat[k]-=5; save.gold+=LOC[k].lvl*40+50; save.potions+=2; save.ethers++; save.locq.push(k); msg='Заказ выполнен!'; store(); render(); }
 const stage = m => m.lvl>=25 ? 3 : m.lvl>=15 ? 2 : m.lvl>=5 ? 1 : 0;
-const name = m => DEX[m.id].n[stage(m)];
+const name = m => (m.boss?'Вожак ':'') + DEX[m.id].n[stage(m)];
 function art(m){
   const k = DEX[m.id].ear, s = stage(m), c = DEX[m.id].c, gold = '#ffd23f';
   const vol = `url(#v${c.slice(1)})`;
@@ -145,7 +185,7 @@ function art(m){
   return `<svg viewBox="0 0 120 120" role="img" aria-label="${name(m)}">${defs}${back}<ellipse cx="60" cy="115" rx="${42*z}" ry="5" fill="#000" opacity=".18"/><g><g style="transform:scale(${z})">${g}${mark}${horns}${crown}</g></g></svg>`;
 }
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-const maxHp = m => 30 + m.lvl*8 + stage(m)*15;
+const maxHp = m => 30 + m.lvl*8 + stage(m)*15 + (m.boss ? 30+m.lvl*6 : 0);
 const make = (id,lvl) => { const m={id,lvl,xp:0}; m.hp=maxHp(m); return fill(m); };
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const me = () => save.team[save.active];
@@ -192,15 +232,16 @@ function render(){
     h = '<p>Выберите первого зверя.</p>' + ['fire','water','grass'].map(id =>
       card(make(id,1)) + btn('Взять: '+DEX[id].n[0], `start('${id}')`)).join('');
   } else if(screen==='bag'){
-    h += '<h2>Инвентарь</h2>' + card(me())
-      + btn(`🧪 Зелье: ${save.potions} шт. (+30 здоровья)`,'drink()',!save.potions || me().hp===maxHp(me()))
-      + btn(`🍓 Ягода опыта: ${save.berries} шт. (+1 уровень)`,'berry()',!save.berries)
-      + btn(`✨ Эфир: ${save.ethers} шт. (вернуть атаки)`,'ether()',!save.ethers)
-      + `<p>🕸️ Ловушки: ${save.traps} шт.</p>` + btn('Назад',"go('home')");
+    h += '<h2>Инвентарь</h2>' + tabs('Припасы','Добыча');
+    if(tab===0) h += card(me()) + Object.entries(ITEMS).map(([k,it])=>row(it,`В сумке: ${save[k]}`,
+      k==='potions' ? btn('Выпить (+30)','drink()',!save[k]||me().hp===maxHp(me())) : k==='berries' ? btn('Дать зверю (+1 уровень)','berry()',!save[k]) : k==='ethers' ? btn('Вернуть атаки','ether()',!save[k]) : '')).join('');
+    else h += Object.entries(MAT).map(([k,it])=>row(it,`${save.mat[k]||0} шт. · ${LOC[k].n}`, LOC[save.loc].wild.length ? '' : btn(`Продать всё, по ${5+LOC[k].lvl*3}`,`sell('${k}')`,!save.mat[k]))).join('');
   } else if(screen==='shop'){
-    h += '<h2>Магазин</h2>' + SHOP.map(([k,n,p])=>btn(`${n}, ${p} золота (есть ${save[k]})`,`buy('${k}')`,save.gold<p)).join('') + btn('Назад',"go('home')");
+    h += '<h2>Магазин</h2>' + SHOP.map(([k,,p])=>row(ITEMS[k],`${p} золота · есть ${save[k]}`,btn('Купить',`buy('${k}')`,save.gold<p))).join('') + btn('Назад',"go('home')");
   } else if(screen==='quests'){
-    h += '<h2>Квесты</h2>' + QUESTS.map(([n,d,need,got,reward],i)=>`<p><b>${n}</b>: ${d} (${Math.min(got(),need)}/${need})<br><small>Награда: ${Object.entries(reward).map(([k,v])=>RU[k]+' '+v).join(', ')}</small></p>`
+    h += '<h2>Квесты</h2>' + tabs('Главные','Заказы и вожаки');
+    if(tab===1) h += Object.entries(MAT).map(([k,it])=>row(it,`${LOC[k].n}: принесите 5 шт. (${Math.min(save.mat[k]||0,5)}/5). Награда: ${LOC[k].lvl*40+50} золота, 2 зелья, эфир. Вожак ${save.bosses.includes(k)?'повержен':'жив'}.`, btn(save.locq.includes(k)?'Выполнено':'Сдать',`turnIn('${k}')`,save.locq.includes(k)||(save.mat[k]||0)<5))).join('');
+    else h += QUESTS.map(([n,d,need,got,reward],i)=>`<p><b>${n}</b>: ${d} (${Math.min(got(),need)}/${need})<br><small>Награда: ${Object.entries(reward).map(([k,v])=>RU[k]+' '+v).join(', ')}</small></p>`
       + btn(save.done.includes(i)?'Получено':'Забрать награду',`claim(${i})`,save.done.includes(i)||got()<need)).join('') + btn('Назад',"go('home')");
   } else if(screen==='menu'){
     h += '<h2>Меню</h2>' + btn('👤 Профиль',"go('profile')") + btn('🐾 Команда и мир',"go('home')") + btn('🎒 Инвентарь',"go('bag')") + btn('📜 Квесты',"go('quests')");
@@ -209,17 +250,17 @@ function render(){
       + `<input id="nick" maxlength="16" value="${esc(save.nick)}">` + btn('Сохранить никнейм','rename()')
       + '<div class="moves">' + btn('Цвет плаща',"restyle('cloak')") + btn('Цвет волос',"restyle('hair')") + btn('Цвет кожи',"restyle('skin')") + btn('Назад',"go('menu')") + '</div>';
   } else if(screen==='nurse'){
-    h += '<div class="mon"><span style="font-size:64px">👩‍⚕️</span><div><strong>Медсестра Мята</strong><br>Вылечу всю команду бесплатно и дам ловушки.</div></div>'
-      + btn('Вылечить команду','heal()') + btn('Назад',"go('home')");
+    h += '<div class="mon"><span style="font-size:64px">👩‍⚕️</span><div><strong>Медсестра Мята</strong><br>Лечение платное. Если золота не хватит, окажу первую помощь бесплатно.</div></div>'
+      + (price() ? (save.gold<price() ? btn(`Лечение стоит ${price()} золота`,'',true) + btn('Первая помощь (бесплатно)','aid()') : btn(`Вылечить команду за ${price()} золота`,'heal()')) : btn('Все здоровы','',true)) + btn('Назад',"go('home')");
   } else if(foe){
-    h += `<div class="arena"><div class="me">${card(me())}</div><div>${card(foe)}</div></div>` + moveButtons() + btn(`Бросить ловушку (${save.traps})`,'catchIt()',!save.traps)
+    h += `<div class="arena"><div class="me">${card(me())}</div><div>${card(foe)}</div></div>` + moveButtons() + btn(`Бросить ловушку (${save.traps})`,'catchIt()',!save.traps||foe.boss)
       + btn(`Выпить зелье (${save.potions})`,'drink()',!save.potions || me().hp===maxHp(me())) + btn('Убежать','run()');
   } else {
     const L = LOC[save.loc];
     h += `<h2>${L.n}</h2>${scene(L)}<p>${L.d}</p>` + card(me())
-      + (L.wild.length ? btn('Искать зверя','search()') + `<button class="${save.aggro?'on':''}" onclick="toggleAggro()">⚔️ Режим нападения: ${save.aggro?'включён':'выключен'}</button>` : btn('К медсестре',"go('nurse')") + btn('Магазин',"go('shop')"))
+      + (L.wild.length ? btn('⚔️ Искать зверя','search()') + '<div class="moves">' + btn('🔍 Осмотреться','explore()') + btn((save.kills[save.loc]||0)<5 ? `👑 Вожак: ${save.kills[save.loc]||0}/5` : '👑 Бросить вызов','boss()',(save.kills[save.loc]||0)<5) + '</div>' + row(MAT[save.loc],`Местная добыча. Заказ: ${save.locq.includes(save.loc)?'выполнен':Math.min(save.mat[save.loc]||0,5)+'/5'}. Звери: ${[...new Set(L.wild)].map(i=>DEX[i].n[0]).join(', ')}`) + `<button class="${save.aggro?'on':''}" onclick="toggleAggro()">⚔️ Режим нападения: ${save.aggro?'включён':'выключен'}</button>` : btn('К медсестре',"go('nurse')") + btn('Магазин',"go('shop')"))
      
-      + '<h3>Переходы</h3><div class="moves">' + L.to.map(id=>btn(LOC[id].n+(LOC[id].lvl?`, ур. ${LOC[id].lvl}`:''),`walk('${id}')`)).join('') + '</div>'
+      + '<h3>Переходы</h3><div class="moves">' + L.to.map(id=>btn(LOC[id].n+(LOC[id].lvl?`, ур. ${LOC[id].lvl}–${maxLvl(LOC[id])}`:''),`walk('${id}')`)).join('') + '</div>'
       + `<h3>Ваша команда: ${save.team.length}</h3>`
       + save.team.map((m,i) => i===save.active ? '' : card(m) + btn('Выбрать',`pick(${i})`)).join('');
   }
@@ -228,12 +269,12 @@ function render(){
 const SHOP = [['potions','🧪 Зелье',30],['traps','🕸️ Ловушка',20],['ethers','✨ Эфир',60],['berries','🍓 Ягода опыта',150]];
 function buy(k){ const p = SHOP.find(x=>x[0]===k)[2]; if(save.gold<p) return; save.gold-=p; save[k]++; msg='Куплено!'; store(); render(); }
 function ether(){ if(!save.ethers) return; save.ethers--; me().pp=SLOT.map(x=>x.pp); msg='Атаки восстановлены.'; store(); render(); }
-function go(s){ screen=s; msg=''; render(); }
-function start(id){ save={team:[make(id,1)],active:0,loc:'town',traps:5,potions:3,berries:1,gold:50,ethers:1,wins:0,nick:tg?.initDataUnsafe?.user?.first_name||'Охотник',hero:{cloak:0,hair:0,skin:0},done:[],visited:['town']}; msg='Отправляйтесь на поиски!'; store(); render(); }
+function go(s){ tab=0; screen=s; msg=''; render(); }
+function start(id){ save={team:[make(id,1)],active:0,loc:'town',traps:5,potions:3,berries:1,gold:50,ethers:1,wins:0,mat:{},kills:{},bosses:[],locq:[],nick:tg?.initDataUnsafe?.user?.first_name||'Охотник',hero:{cloak:0,hair:0,skin:0},done:[],visited:['town']}; msg='Отправляйтесь на поиски!'; store(); render(); }
 function search(){
   if(me().hp<=0){ msg='Зверь без сил. Сходите к медсестре.'; return render(); }
   const L = LOC[save.loc], ids = L.wild;
-  foe = make(ids[rnd(0,ids.length-1)], Math.max(L.lvl, me().lvl+rnd(-1,1)));
+  foe = make(ids[rnd(0,ids.length-1)], rnd(L.lvl, maxLvl(L)));
   msg = 'Появился дикий '+name(foe)+'!'; render();
 }
 function levelUp(m){
@@ -258,7 +299,7 @@ function attack(i){
   if(i>=0) me().pp[i]--;
   msg = strike(me(), foe, i);
   if(foe.hp===0){
-    const m = me(); m.xp += foe.lvl*10; msg += 'Победа!'; save.wins++;
+    const m = me(); m.xp += foe.lvl*10; msg += 'Победа!'; save.wins++; loot(foe);
     const g = foe.lvl*5+rnd(5,15); save.gold += g; msg += ` +${g} золота.`;
     while(m.xp >= m.lvl*20){ m.xp -= m.lvl*20; levelUp(m); }
     if(Math.random()<0.4){ save.potions++; msg+=' Найдено зелье.'; }
@@ -287,7 +328,7 @@ function tick(){
 }
 function walk(id){ wait=nextWait(); save.loc=id; if(!save.visited.includes(id)) save.visited.push(id); if(!LOC[id].wild.length) save.home=id; msg=''; store(); render(); }
 function catchIt(){
-  if(!save.traps) return;
+  if(!save.traps || foe.boss) return;
   save.traps--;
   if(Math.random() < 0.9-0.7*foe.hp/maxHp(foe)){ save.team.push(foe); msg = name(foe)+' теперь в команде!'; foe=null; }
   else { msg='Вырвался! '; foeTurn(); }
@@ -300,7 +341,18 @@ function drink(){
   store(); render();
 }
 function berry(){ if(!save.berries) return; save.berries--; msg=''; levelUp(me()); store(); render(); }
-function heal(){ save.team.forEach(m=>{ m.hp=maxHp(m); m.pp=SLOT.map(x=>x.pp); }); save.traps=Math.max(5,save.traps); msg='Все здоровы. Ловушки пополнены.'; store(); render(); }
+const hurt = m => m.hp<maxHp(m) || m.pp.some((p,i)=>p<SLOT[i].pp);
+const price = () => save.team.filter(hurt).reduce((sum,m)=>sum+5+m.lvl*2,0);
+function heal(){
+  const cost = price();
+  if(!cost || save.gold<cost) return;
+  save.gold-=cost; save.team.forEach(m=>{ m.hp=maxHp(m); m.pp=SLOT.map(x=>x.pp); }); save.traps=Math.max(5,save.traps);
+  msg=`Команда здорова. Заплачено ${cost} золота.`; store(); render();
+}
+function aid(){
+  save.team.forEach(m=>{ m.hp=Math.max(m.hp,Math.ceil(maxHp(m)/2)); m.pp[0]=SLOT[0].pp; });
+  msg='Первая помощь оказана: половина здоровья и первая атака.'; store(); render();
+}
 function run(){ foe=null; msg='Вы убежали.'; render(); }
 function pick(i){ save.active=i; msg='Выбран '+name(me()); store(); render(); }
 render();
