@@ -476,13 +476,13 @@ LEG.split(';').forEach(r=>{ const [id,c,t,n]=r.split('|'); DEX[id]={n:n.split(',
 const LEGENDS = Object.keys(DEX).filter(k=>DEX[k].leg);
 const goldCls = id => DEX[id].leg ? 'gold' : '';
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-const maxHp = m => 30 + m.lvl*8 + stage(m)*15 + (m.boss ? 60+m.lvl*10 : 0) + (RAR[m.r||0][3])*3 + (m.eq?.art?25:0) + (DEX[m.id].leg?40+m.lvl*5:0) + geneHp(m);
+const maxHp = m => { const hp = Math.round(40 + 2.4*m.lvl + stage(m)*8 + (m.r||0)*3 + (DEX[m.id].leg?20:0) + (m.eq?.art?20:0)) + geneHp(m); return m.boss ? Math.round(hp*2)+40 : Math.min(400,hp); };
 // === генокод и статы ===
 function genes(m){ return m.g ??= (!save || DEX[m.id].leg) ? [30,30,30,30,30,30] : Array.from({length:6},()=>Math.floor(Math.random()*31)); }
 const owned = m => !!save && (save.team.includes(m) || !!save.box?.includes(m));
 const pts = (m,k) => owned(m) ? (m.ev?.[k]||0) : Math.floor(4*(m.lvl-1)/6);
-const stat = (m,k) => Math.round(20 + 2*m.lvl + stage(m)*5 + genes(m)[k]*(0.3+m.lvl/100) + pts(m,k)*0.5);
-const geneHp = m => Math.round(genes(m)[0]*(0.5+m.lvl/30)) + pts(m,0);
+const stat = (m,k) => Math.round(20 + 2*m.lvl + stage(m)*5 + genes(m)[k]*(0.3+m.lvl/100) + Math.floor(pts(m,k)/6));
+const geneHp = m => Math.round(genes(m)[0]*(0.5+m.lvl*0.015)) + Math.floor(pts(m,0)/6);
 const ratio = (a,d,i) => { const sp = i===1||i===3; return Math.min(2,Math.max(0.5, stat(a,sp?3:1)/stat(d,sp?4:2))); };
 const make = (id,lvl) => { const m={id,lvl,xp:0}; m.hp=maxHp(m); return fill(m); };
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
@@ -630,24 +630,24 @@ function hatch(i){
 }
 const eggView = () => `<h2>Инкубатор ${save.eggs.length}/3</h2>` + (save.eggs.length?'':'<p>Яйца выпадают после побед (1 к 25) и продаются у странника.</p>') + save.eggs.map((e,i)=>{ const v=Math.min(e.need,count('win')-e.start); return `<div class="quest">🥚 ${RAR[e.r][0]} яйцо: побед ${v}/${e.need}<div class="bar"><b style="width:${100*v/e.need}%"></b></div>${btn('Вылупить',`hatch(${i})`,v<e.need)}</div>`; }).join('');
 // экипировка
-const GEAR = {amu:['📿 Амулет','урон +4',300],art:['🗿 Артефакт','здоровье +25',300],rel:['🏺 Реликвия','опыт +25%',500]};
+const GEAR = {amu:['📿 Амулет','урон +3',1500],art:['🗿 Артефакт','здоровье +20',2000],rel:['🏺 Реликвия','опыт +25%',3000]};
 function equip(k){ const m=me(); m.eq??={}; if(m.eq[k]){ m.eq[k]=0; save.gear[k]++; m.hp=Math.min(m.hp,maxHp(m)); } else if(save.gear[k]){ m.eq[k]=1; save.gear[k]--; } store(); render(); }
 function buyGear(k){ if(save.gold<GEAR[k][2]||LOC[save.loc].wild.length) return; save.gold-=GEAR[k][2]; save.gear[k]++; store(); render(); }
 const gearView = () => '<h2>Снаряжение</h2>'+card(me())+Object.entries(GEAR).map(([k,[n,t,p]])=>`<div class="quest">${n}: ${t}. В сумке: ${save.gear[k]}`+btn(me().eq?.[k]?'Снять':'Надеть',`equip('${k}')`,!me().eq?.[k]&&!save.gear[k])+(LOC[save.loc].wild.length?'':btn(`Купить за ${p}`,`buyGear('${k}')`,save.gold<p))+'</div>').join('');
 // случайные события
 let ev = 0;
-const EV = [['Раненый зверь лежит у тропы.',['Вылечить зельем','Напасть и поймать','Оставить']],['Странствующий торговец предлагает яйцо за 120 золота.',['Купить','Отказаться']],['В траве стоит старый сундук.',['Открыть','Пройти мимо']]];
+const EV = [['Раненый зверь лежит у тропы.',['Вылечить зельем','Напасть и поймать','Оставить']],['Странствующий торговец предлагает яйцо за 1000 золота.',['Купить','Отказаться']],['В траве стоит старый сундук.',['Открыть','Пройти мимо']]];
 function choose(i){
   screen='home'; msg='Вы идёте дальше.';
   if(ev===0&&i===0){ if(save.potions){ save.potions--; addEgg(); save.gold+=40; msg='Зверь благодарен: 40 золота и яйцо, если есть место.'; } else msg='Нет зелий.'; }
   else if(ev===0&&i===1&&me().hp>0){ search(); foe.hp=Math.ceil(foe.hp/2); }
-  else if(ev===1&&i===0){ if(save.gold>=120&&addEgg()){ save.gold-=120; msg='Яйцо в инкубаторе.'; } else msg='Не хватает золота или места.'; }
+  else if(ev===1&&i===0){ if(save.gold>=1000&&addEgg()){ save.gold-=1000; msg='Яйцо в инкубаторе.'; } else msg='Не хватает золота или места.'; }
   else if(ev===2&&i===0){ if(rnd(1,10)<=7){ const g=rnd(20,60); save.gold+=g; msg=`В сундуке ${g} золота.`; } else if(me().hp>0){ search(); msg='Засада! Ваш ход.'; } }
   store(); render();
 }
 const eventView = () => `<h2>Событие</h2><p class="msg">${EV[ev][0]}</p>`+EV[ev][1].map((t,i)=>btn(t,`choose(${i})`)).join('');
 
-const TUT = [['Добро пожаловать','Кто вы? Выберите пол персонажа. Его можно сменить в профиле.'],['Локации','Внизу «Мир»: здесь переходы. Начните с Леса.'],['Бой','Нажмите «Искать зверя», затем выберите атаку. Вода бьёт огонь, огонь — траву, трава — воду.'],['Ловля','Ослабьте противника и бросьте ловушку: чем меньше здоровья, тем выше шанс.'],['Лечение','В городе медсестра лечит за золото. Если не хватает, лечит бесплатно.'],['Развитие','У каждого вида свои уровни эволюции (смотрите бестиарий), максимум 100. Задания во вкладке «Сюжет», остальное в «Меню».']];
+const TUT = [['Добро пожаловать','Кто вы? Выберите пол персонажа. Его можно сменить в профиле.'],['Локации','Внизу «Мир»: здесь переходы. Начните с Леса.'],['Бой','Нажмите «Искать зверя», затем выберите атаку. Вода бьёт огонь, огонь — траву, трава — воду.'],['Ловля','Ослабьте противника и бросьте ловушку: чем меньше здоровья, тем выше шанс.'],['Лечение','В городе медсестра лечит за золото. Если не хватает, лечит бесплатно.'],['Развитие','У каждого вида свои уровни эволюции, они указаны в карточке. Максимум 100 уровень.'],['Генокод','У зверя 6 генов от 0 до 30: здоровье, атака, защита, спец. атака, спец. защита, скорость. У стартового и легендарных все по 30.'],['Очки статов','Вкладка «Команда» → карточка. За уровень даётся 4 очка, 6 очков = +1 к стату. Здоровье не выше 400.'],['Физика и спец','1-я и 3-я атаки физические, 2-я и 4-я специальные. Скорость решает, кто ходит раньше.'],['Стихии','Таблица преимуществ находится вверху бестиария. Сильный удар наносит в 1,5 раза больше.'],['Хранилище','С собой можно носить 6 зверей, остальных хранит медсестра.'],['Арены','6 лидеров, у каждого 6 зверей и свой значок. Подготовьте полную команду.'],['Охота','Редкие виды приходят в своё время и погоду. Берите заказы на доске охотника в городах.']];
 const sexButtons = () => '<div class="moves">'+[['m','♂ Мужской'],['f','♀ Женский']].map(([k,t])=>`<button class="${save.hero.sex===k?'on':''}" onclick="setSex('${k}')">${t}</button>`).join('')+'</div>';
 function setSex(k){ save.hero.sex=k; store(); render(); }
 function tutNext(skip){ save.tut = skip||save.tut>=TUT.length-1 ? -1 : save.tut+1; store(); render(); }
@@ -665,7 +665,7 @@ function follow(){
   if(t.n>=t.need){ foe=make(t.id,maxLvl(LOC[save.loc])); foe.r=t.r; foe.hp=maxHp(foe); save.seen[t.id]=(save.seen[t.id]||0)+1; save.trail=null; msg=`Вы нашли логово! ${name(foe)} ${badge(foe)}`; }
   store(); render();
 }
-const REP = [['Охотники',()=>save.wins*2],['Исследователи',()=>count('explore')*5+save.visited.length*10],['Торговцы',()=>(save.ev.deal||0)*10],['Хранители',()=>save.story.c*50+save.bosses.length*20]];
+const REP = [['Охотники',()=>save.wins*2],['Исследователи',()=>count('explore')*5+save.visited.length*10],['Торговцы',()=>((save.ev.deal||0)+(save.ev.order||0)*3)*10],['Хранители',()=>save.story.c*50+save.bosses.length*20]];
 const repView = () => '<h2>Репутация</h2>'+REP.map(([n,f],i)=>{ const v=f(), lv=Math.floor(v/100), k=Object.keys(save.claimed).filter(x=>x.startsWith(`rep${i}_`)).length+1; return `<div class="quest"><b>${n}</b>: уровень ${lv}<div class="bar"><b style="width:${v%100}%"></b></div>${btn(`Награда за уровень ${k}: ${k*100} золота`,`take('rep${i}_${k}',{gold:${k*100}})`,lv<k)}</div>`; }).join('');
 function render(){
   gold.textContent = save ? '💰 '+save.gold : '';
@@ -678,7 +678,7 @@ function render(){
   } else if(screen==='bag'){
     h += '<h2>Инвентарь</h2>' + tabs('Припасы','Добыча');
     if(tab===0) h += card(me()) + Object.entries(ITEMS).map(([k,it])=>row(it,`В сумке: ${save[k]}`,
-      k==='potions' ? btn('Выпить (+30)','drink()',!save[k]||me().hp===maxHp(me())) : k==='berries' ? btn('Дать зверю (+1 уровень)','berry()',!save[k]) : k==='ethers' ? btn('Вернуть атаки','ether()',!save[k]) : '')).join('');
+      k==='potions' ? btn('Выпить (+30%)','drink()',!save[k]||me().hp===maxHp(me())) : k==='berries' ? btn('Дать зверю (+1 уровень)','berry()',!save[k]) : k==='ethers' ? btn('Вернуть атаки','ether()',!save[k]) : '')).join('');
     else h += Object.entries(MAT).map(([k,it])=>row(it,`${save.mat[k]||0} шт. · ${LOC[k].n}`, LOC[save.loc].wild.length ? '' : btn(`Продать всё, по ${5+LOC[k].lvl*3}`,`sell('${k}')`,!save.mat[k]))).join('');
   } else if(screen==='shop'){
     h += '<h2>Магазин</h2>' + SHOP.map(([k,,p])=>row(ITEMS[k],`${p} золота · есть ${save[k]}`,btn('Купить',`buy('${k}')`,save.gold<p))).join('') + btn('Назад',"go('home')");
@@ -718,7 +718,7 @@ function render(){
   }
   app.innerHTML = h;
 }
-const SHOP = [['potions','🧪 Зелье',30],['traps','🕸️ Ловушка',20],['ethers','✨ Эфир',60],['berries','🍓 Ягода опыта',150]];
+const SHOP = [['potions','🧪 Зелье',150],['traps','🕸️ Ловушка',100],['ethers','✨ Эфир',300],['berries','🍓 Ягода опыта',1500]];
 function buy(k){ const p = SHOP.find(x=>x[0]===k)[2]; if(save.gold<p) return; save.gold-=p; save[k]++; track('deal'); msg='Куплено!'; store(); render(); }
 function ether(){ if(!save.ethers) return; save.ethers--; me().pp=SLOT.map(x=>x.pp); msg='Атаки восстановлены.'; store(); render(); }
 function go(s){ tab=0; screen=s; msg=''; render(); }
@@ -739,7 +739,7 @@ function strike(a,d,i){
   const sl = SLOT[i] || {k:0.7,acc:100}, move = MOVES[a.id][i] || 'Отчаянный удар';
   if(rnd(1,100)>sl.acc) return `${name(a)}: «${move}», мимо. `;
   const strong = i>0 && (BEATS[DEX[a.id].t]||'').split(' ').includes(DEX[d.id].t);
-  let dmg = Math.round((rnd(5,8)+a.lvl*2+stage(a)*3+RAR[a.r||0][3]/2+(a.eq?.amu?4:0))*(1-wxBonus(a.id))*(a.boss?1.2:1)*(DEX[a.id].leg?1.3:1)*sl.k*(strong?1.5:1));
+  let dmg = Math.round((rnd(6,9)+a.lvl*0.55+stage(a)*2+(a.r||0)+(a.eq?.amu?3:0))*(1-wxBonus(a.id))*(DEX[a.id].leg?1.15:1)*(a.boss?1.15:1)*sl.k*(strong?1.5:1));
   dmg = Math.max(1,Math.round(dmg*ratio(a,d,i)));
   d.hp = Math.max(0, d.hp-dmg);
   return `${name(a)}: «${move}», урон ${dmg}${strong?' (сильный удар)':''}. `;
@@ -790,7 +790,7 @@ function catchIt(){
 }
 function drink(){
   if(!save.potions) return;
-  save.potions--; me().hp = Math.min(maxHp(me()), me().hp+30); msg='Зелье выпито. ';
+  save.potions--; me().hp = Math.min(maxHp(me()), me().hp+Math.ceil(maxHp(me())*0.3)); msg='Зелье выпито. ';
   if(foe) foeTurn();
   store(); render();
 }
@@ -800,7 +800,7 @@ const price = () => save.team.filter(hurt).reduce((sum,m)=>sum+5+m.lvl*2,0);
 function heal(){
   const cost = price();
   if(!cost) return;
-  const paid = save.gold>=cost ? cost : 0; save.gold-=paid; save.team.forEach(m=>{ m.hp=maxHp(m); m.pp=SLOT.map(x=>x.pp); }); save.traps=Math.max(5,save.traps);
+  const paid = save.gold>=cost ? cost : 0; save.gold-=paid; save.team.forEach(m=>{ m.hp=maxHp(m); m.pp=SLOT.map(x=>x.pp); }); save.traps=Math.max(2,save.traps);
   msg = paid ? `Команда здорова. Заплачено ${paid} золота.` : 'Команда здорова. Лечение бесплатное.'; store(); render();
 }
 function aid(){
@@ -910,15 +910,15 @@ const free = m => Math.max(0, 4*(m.lvl-1) - (m.ev||[]).reduce((a,b)=>a+b,0));
 let shown = null;
 const mine = () => [...save.team, ...box()];
 function info(i){ shown=mine()[i]; screen='info'; msg=''; render(); }
-function train(k,n){ const m=shown; m.ev??=[0,0,0,0,0,0]; n=Math.min(n,free(m),200-m.ev[k]); if(n<=0) return; const was=maxHp(m); m.ev[k]+=n; if(m.hp>0) m.hp+=maxHp(m)-was; store(); render(); }
+function train(k,n){ const m=shown; m.ev??=[0,0,0,0,0,0]; n=Math.min(n,free(m),198-m.ev[k]); if(n<=0) return; const was=maxHp(m); m.ev[k]+=n; if(m.hp>0) m.hp+=maxHp(m)-was; store(); render(); }
 function resetPts(){ const m=shown, cost=50+m.lvl*5; if(save.gold<cost) return; save.gold-=cost; m.ev=[0,0,0,0,0,0]; m.hp=Math.min(m.hp,maxHp(m)); store(); render(); }
 function lead(){ const i=save.team.indexOf(shown); if(i>=0){ save.active=i; msg=name(shown)+' выходит первым.'; store(); render(); } }
 const teamView = () => `<h2>🐾 Команда ${save.team.length}/6</h2>` + save.team.map((m,i)=>card(m)+btn(`📋 Карточка${free(m)?` · свободно очков: ${free(m)}`:''}`,`info(${i})`)).join('');
 function infoView(){
   const m=shown, d=DEX[m.id], total=genes(m).reduce((a,b)=>a+b,0);
   return card(m) + `<div class="quest">Стихия: ${d.t}. Эволюции: ${evo(m.id).join(', ')} ур.<br>Атаки: ${MOVES[m.id].join(', ')}</div>`
-  + `<h3>🧬 Генокод ${total}/180</h3><p>Свободных очков: <b>${free(m)}</b> (по 4 за уровень)</p>`
-  + STAT.map((t,k)=>`<div class="quest stat"><b>${t}: ${k?stat(m,k):maxHp(m)}</b><br><small>ген ${genes(m)[k]}/30 · вложено ${m.ev?.[k]||0}/200</small><div class="bar"><b style="width:${genes(m)[k]/30*100}%"></b></div><div class="moves">${btn('+1',`train(${k},1)`,!free(m))}${btn('+4',`train(${k},4)`,!free(m))}</div></div>`).join('')
+  + `<h3>🧬 Генокод ${total}/180</h3><p>Свободных очков: <b>${free(m)}</b> (4 за уровень, 6 очков = +1)</p>`
+  + STAT.map((t,k)=>`<div class="quest stat"><b>${t}: ${k?stat(m,k):maxHp(m)}</b><br><small>ген ${genes(m)[k]}/30 · очков ${m.ev?.[k]||0}/198, это +${Math.floor((m.ev?.[k]||0)/6)}</small><div class="bar"><b style="width:${genes(m)[k]/30*100}%"></b></div><div class="moves">${btn('+1 (6 очков)',`train(${k},6)`,free(m)<6||(m.ev?.[k]||0)>=198)}${btn('+5 (30 очков)',`train(${k},30)`,free(m)<30||(m.ev?.[k]||0)>=198)}</div></div>`).join('')
   + btn(`Сбросить очки за ${50+m.lvl*5} золота`,'resetPts()',save.gold<50+m.lvl*5) + (save.team.includes(m)&&m!==me()?btn('Сделать первым','lead()'):'') + btn('Назад к команде',"go('team')");
 }
 function initGenes(){
@@ -937,6 +937,33 @@ render=function(){
   if(screen==='info'&&shown) app.innerHTML=(msg?`<p class="msg">${msg}</p>`:'')+infoView();
   if(screen==='box') app.innerHTML+=mine().map((m,i)=>btn(`📋 ${name(m)}, ур. ${m.lvl}`,`info(${i})`)).join('');
 };
+
+const hunt = () => save.board ??= {};
+function orders(town){
+  const day=new Date().toDateString(); let b=hunt()[town];
+  if(b?.day===day) return b;
+  const zones=Object.keys(LOC).filter(k=>LOC[k].wild.length&&LOC[k].lvl<=maxTeam()+4), z=()=>zones[rnd(0,zones.length-1)]||'forest';
+  const a=z(), c=z(), L=LOC[z()], id=L.wild[rnd(0,L.wild.length-1)];
+  const list=[{t:'win',k:a,n:6,d:1},{t:'item',k:c,n:2,d:2},{t:'catch',k:id,n:1,d:3}];
+  list.forEach(q=>q.base=q.t==='win'?(save.ev['win:'+q.k]||0):q.t==='catch'?(save.dex[q.k]||0):0);
+  b=hunt()[town]={day,list}; store(); return b;
+}
+const have = q => q.t==='win' ? (save.ev['win:'+q.k]||0)-q.base : q.t==='catch' ? (save.dex[q.k]||0)-q.base : (save.xm[q.k]||0);
+const gain = q => 60*q.d + maxTeam()*6*q.d;
+function claimOrder(i){
+  const q=orders(save.loc).list[i]; if(q.got||have(q)<q.n) return;
+  if(q.t==='item') save.xm[q.k]-=q.n;
+  q.got=1; save.gold+=gain(q); save[['potions','traps','ethers'][q.d-1]]+=q.d; track('order'); msg=`Заказ выполнен: ${gain(q)} золота.`; store(); render();
+}
+const boardView = () => '<h2>📌 Доска охотника</h2><p>Новые заказы каждый день.</p>'+orders(save.loc).list.map((q,i)=>{ const v=Math.min(q.n,have(q)); return `<div class="quest">${'⭐'.repeat(q.d)} ${q.t==='win'?'Победите зверей: '+LOC[q.k].n:q.t==='item'?'Принесите предмет: '+XM[q.k][0]:'Поймайте: '+DEX[q.k].n[0]} (${v}/${q.n})<div class="bar"><b style="width:${100*v/q.n}%"></b></div><small>${gain(q)} золота и припасы</small>${btn(q.got?'Выполнено':'Сдать',`claimOrder(${i})`,q.got||v<q.n)}</div>`; }).join('')+btn('Назад',"go('home')");
+const render2=render;
+render=function(){
+  render2(); if(!save||foe) return;
+  const town=!LOC[save.loc].wild.length;
+  if(screen==='home'&&town) app.innerHTML+=btn('📌 Доска охотника',"go('board')");
+  if(screen==='board'&&town) app.innerHTML=(msg?`<p class="msg">${msg}</p>`:'')+boardView();
+};
+if(save && !save.bal2){ [...save.team,...box()].forEach(m=>{ if(m.hp>0) m.hp=maxHp(m); }); save.bal2=1; msg='Обновлён баланс. Новое обучение: Меню → Обучение.'; store(); }
 render();
 setInterval(tick,1000);
 </script>
