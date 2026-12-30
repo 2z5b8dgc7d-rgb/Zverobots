@@ -285,6 +285,7 @@ img.hero{width:80%!important;height:auto!important;max-height:none!important;asp
 .gold{color:#ffd23f!important;text-shadow:0 0 8px #c9961a,0 1px 2px #000;font-weight:800}
 .bdg{width:72px;height:72px;flex:none;filter:drop-shadow(0 4px 6px #000)}.bdg.off{filter:grayscale(1) brightness(.5)}.mon svg.bdg{width:80px;height:80px}.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center}
 .bar.xp{height:7px}.bar.xp b{background:linear-gradient(90deg,#3b7fd9,#7fc4ff)}
+nav{gap:3px!important;padding-left:3px!important;padding-right:3px!important}nav button{font-size:10px!important}.stat .moves button{margin-top:4px}
 </style>
 </head>
 <body>
@@ -475,7 +476,14 @@ LEG.split(';').forEach(r=>{ const [id,c,t,n]=r.split('|'); DEX[id]={n:n.split(',
 const LEGENDS = Object.keys(DEX).filter(k=>DEX[k].leg);
 const goldCls = id => DEX[id].leg ? 'gold' : '';
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
-const maxHp = m => 30 + m.lvl*8 + stage(m)*15 + (m.boss ? 60+m.lvl*10 : 0) + (RAR[m.r||0][3])*3 + (m.eq?.art?25:0) + (DEX[m.id].leg?40+m.lvl*5:0);
+const maxHp = m => 30 + m.lvl*8 + stage(m)*15 + (m.boss ? 60+m.lvl*10 : 0) + (RAR[m.r||0][3])*3 + (m.eq?.art?25:0) + (DEX[m.id].leg?40+m.lvl*5:0) + geneHp(m);
+// === генокод и статы ===
+function genes(m){ return m.g ??= (!save || DEX[m.id].leg) ? [30,30,30,30,30,30] : Array.from({length:6},()=>Math.floor(Math.random()*31)); }
+const owned = m => !!save && (save.team.includes(m) || !!save.box?.includes(m));
+const pts = (m,k) => owned(m) ? (m.ev?.[k]||0) : Math.floor(4*(m.lvl-1)/6);
+const stat = (m,k) => Math.round(20 + 2*m.lvl + stage(m)*5 + genes(m)[k]*(0.3+m.lvl/100) + pts(m,k)*0.5);
+const geneHp = m => Math.round(genes(m)[0]*(0.5+m.lvl/30)) + pts(m,0);
+const ratio = (a,d,i) => { const sp = i===1||i===3; return Math.min(2,Math.max(0.5, stat(a,sp?3:1)/stat(d,sp?4:2))); };
 const make = (id,lvl) => { const m={id,lvl,xp:0}; m.hp=maxHp(m); return fill(m); };
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const me = () => save.team[save.active];
@@ -706,8 +714,7 @@ function render(){
       + (L.wild.length ? btn('⚔️ Искать зверя','search()') + btn(trailText(),'follow()') + '<div class="moves">' + btn('🔍 Осмотреться','explore()') + bossButton() + '</div>' + row(MAT[save.loc],`Местная добыча. Заказ: ${save.locq.includes(save.loc)?'выполнен':Math.min(save.mat[save.loc]||0,1)+'/1'}. Звери: ${[...new Set(L.wild)].map(i=>DEX[i].n[0]).join(', ')}`) + `<button class="${save.aggro?'on':''}" onclick="toggleAggro()">⚔️ Режим нападения: ${save.aggro?'включён':'выключен'}</button>` : btn('К медсестре',"go('nurse')") + btn('Магазин',"go('shop')"))
      
       + '<h3>Переходы</h3><div class="moves">' + L.to.map(id=>btn(LOC[id].n+(LOC[id].lvl?`, ур. ${LOC[id].lvl}–${maxLvl(LOC[id])}`:''),`walk('${id}')`)).join('') + '</div>'
-      + `<h3>Ваша команда: ${save.team.length}</h3>`
-      + '<div class="team">' + save.team.map((m,i)=>`<button class="tile ${DEX[m.id].t==='огонь'?'f':DEX[m.id].t==='вода'?'w':'g'} ${i===save.active?'sel':''}" onclick="pick(${i})">${art(m)}<br><span class="${goldCls(m.id)}">${name(m)}</span><br>ур. ${m.lvl} ${badge(m)}</button>`).join('') + '</div>';
+      ;
   }
   app.innerHTML = h;
 }
@@ -732,7 +739,8 @@ function strike(a,d,i){
   const sl = SLOT[i] || {k:0.7,acc:100}, move = MOVES[a.id][i] || 'Отчаянный удар';
   if(rnd(1,100)>sl.acc) return `${name(a)}: «${move}», мимо. `;
   const strong = i>0 && (BEATS[DEX[a.id].t]||'').split(' ').includes(DEX[d.id].t);
-  const dmg = Math.round((rnd(5,8)+a.lvl*2+stage(a)*3+RAR[a.r||0][3]/2+(a.eq?.amu?4:0))*(1-wxBonus(a.id))*(a.boss?1.2:1)*(DEX[a.id].leg?1.3:1)*sl.k*(strong?1.5:1));
+  let dmg = Math.round((rnd(5,8)+a.lvl*2+stage(a)*3+RAR[a.r||0][3]/2+(a.eq?.amu?4:0))*(1-wxBonus(a.id))*(a.boss?1.2:1)*(DEX[a.id].leg?1.3:1)*sl.k*(strong?1.5:1));
+  dmg = Math.max(1,Math.round(dmg*ratio(a,d,i)));
   d.hp = Math.max(0, d.hp-dmg);
   return `${name(a)}: «${move}», урон ${dmg}${strong?' (сильный удар)':''}. `;
 }
@@ -759,7 +767,7 @@ function moveButtons(){
   const h = SLOT.map((x,i)=>{
     if(m.lvl<x.lvl) return btn(`Откроется на ${x.lvl} ур.`,'',true);
     if(m.pp[i]>0) any = true;
-    return btn(`${MOVES[m.id][i]}<br><small>${i?DEX[m.id].t:'обычная'}, точность ${x.acc}%, приоритет ${['+1','0','0','−1'][i]}, ${m.pp[i]}/${x.pp}</small>`,`attack(${i})`,!m.pp[i]);
+    return btn(`${MOVES[m.id][i]}<br><small>${i?DEX[m.id].t:'обычная'}, ${i===1||i===3?'спец.':'физ.'}, точность ${x.acc}%, приоритет ${['+1','0','0','−1'][i]}, ${m.pp[i]}/${x.pp}</small>`,`attack(${i})`,!m.pp[i]);
   }).join('');
   return `<div class="moves">${h}</div>` + (any ? '' : btn('Отчаянный удар','attack(-1)'));
 }
@@ -809,7 +817,7 @@ if(save){ while(save.team.length>6){ const i=save.team.findIndex((m,k)=>k!==save
 let swap=false, gym=null;
 // приоритет и порядок ходов
 const PRIO=[1,0,0,-1];
-const speed = m => m.lvl + [...m.id].reduce((a,c)=>a+c.charCodeAt(0),0)%7;
+const speed = m => stat(m,5);
 const foeMove = () => { const k=[0,1,2,3].filter(i=>foe.lvl>=SLOT[i].lvl); return k[rnd(0,k.length-1)]; };
 function faint(){
   if(me().hp>0) return;
@@ -895,6 +903,39 @@ render=function(){
   if(screen==='menu') app.innerHTML+=btn('🏅 Арены и значки',"go('gym')")+btn('🧺 Квесты на добычу',"go('xq')");
   if(screen==='quests') app.innerHTML+=btn('🧺 Квесты на добычу',"go('xq')");
   if(screen==='profile') app.innerHTML+=`<h3>Значки ${save.badges.length}/6</h3><div class="badges">${GYM.map((g,i)=>badgeSvg(i,save.badges.includes(i))).join('')}</div>`;
+};
+
+const STAT = ['Здоровье','Атака','Защита','Спец. атака','Спец. защита','Скорость'];
+const free = m => Math.max(0, 4*(m.lvl-1) - (m.ev||[]).reduce((a,b)=>a+b,0));
+let shown = null;
+const mine = () => [...save.team, ...box()];
+function info(i){ shown=mine()[i]; screen='info'; msg=''; render(); }
+function train(k,n){ const m=shown; m.ev??=[0,0,0,0,0,0]; n=Math.min(n,free(m),200-m.ev[k]); if(n<=0) return; const was=maxHp(m); m.ev[k]+=n; if(m.hp>0) m.hp+=maxHp(m)-was; store(); render(); }
+function resetPts(){ const m=shown, cost=50+m.lvl*5; if(save.gold<cost) return; save.gold-=cost; m.ev=[0,0,0,0,0,0]; m.hp=Math.min(m.hp,maxHp(m)); store(); render(); }
+function lead(){ const i=save.team.indexOf(shown); if(i>=0){ save.active=i; msg=name(shown)+' выходит первым.'; store(); render(); } }
+const teamView = () => `<h2>🐾 Команда ${save.team.length}/6</h2>` + save.team.map((m,i)=>card(m)+btn(`📋 Карточка${free(m)?` · свободно очков: ${free(m)}`:''}`,`info(${i})`)).join('');
+function infoView(){
+  const m=shown, d=DEX[m.id], total=genes(m).reduce((a,b)=>a+b,0);
+  return card(m) + `<div class="quest">Стихия: ${d.t}. Эволюции: ${evo(m.id).join(', ')} ур.<br>Атаки: ${MOVES[m.id].join(', ')}</div>`
+  + `<h3>🧬 Генокод ${total}/180</h3><p>Свободных очков: <b>${free(m)}</b> (по 4 за уровень)</p>`
+  + STAT.map((t,k)=>`<div class="quest stat"><b>${t}: ${k?stat(m,k):maxHp(m)}</b><br><small>ген ${genes(m)[k]}/30 · вложено ${m.ev?.[k]||0}/200</small><div class="bar"><b style="width:${genes(m)[k]/30*100}%"></b></div><div class="moves">${btn('+1',`train(${k},1)`,!free(m))}${btn('+4',`train(${k},4)`,!free(m))}</div></div>`).join('')
+  + btn(`Сбросить очки за ${50+m.lvl*5} золота`,'resetPts()',save.gold<50+m.lvl*5) + (save.team.includes(m)&&m!==me()?btn('Сделать первым','lead()'):'') + btn('Назад к команде',"go('team')");
+}
+function initGenes(){
+  if(!save) return;
+  mine().forEach(m=>{ genes(m); m.ev??=[0,0,0,0,0,0]; });
+  if(!save.geneInit){ const first=mine().find(m=>['fire','water','grass'].includes(m.id)); if(first) first.g=[30,30,30,30,30,30]; mine().forEach(m=>{ if(m.hp>0) m.hp=maxHp(m); }); save.geneInit=1; store(); }
+}
+initGenes();
+const render1=render;
+render=function(){
+  if(save) mine().forEach(m=>{ m.ev??=[0,0,0,0,0,0]; m.hp=Math.min(m.hp,maxHp(m)); });
+  render1(); if(!save) return;
+  if(nav.innerHTML) nav.innerHTML+=btn('🐾 Команда',"go('team')");
+  if(foe) return;
+  if(screen==='team') app.innerHTML=(msg?`<p class="msg">${msg}</p>`:'')+teamView();
+  if(screen==='info'&&shown) app.innerHTML=(msg?`<p class="msg">${msg}</p>`:'')+infoView();
+  if(screen==='box') app.innerHTML+=mine().map((m,i)=>btn(`📋 ${name(m)}, ур. ${m.lvl}`,`info(${i})`)).join('');
 };
 render();
 setInterval(tick,1000);
