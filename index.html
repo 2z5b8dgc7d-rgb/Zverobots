@@ -291,6 +291,11 @@ nav{gap:3px!important;padding-left:3px!important;padding-right:3px!important}nav
 .winter h2,.winter .mon,.winter .quest,.winter button{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='16'%3E%3Cpath d='M0 0H90V5Q80 16 70 7T48 8Q40 15 30 6T10 7Q4 11 0 5Z' fill='%23f2f9ff'/%3E%3C/svg%3E"),linear-gradient(#0000,#0000);background-repeat:repeat-x;background-size:90px 10px}
 .winter h2{background-color:#1c3552}.winter .mon,.winter .quest{background-color:#14304a;padding-top:14px}.winter button{background-color:#1f4260;padding-top:14px}.winter button.on{background-color:#8e1f1f}
 .winter #nav::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='16'%3E%3Cpath d='M0 0H90V5Q80 16 70 7T48 8Q40 15 30 6T10 7Q4 11 0 5Z' fill='%23f2f9ff'/%3E%3C/svg%3E") repeat-x;transform:scaleY(-1);pointer-events:none}
+.folder{margin:8px 0;border:2px solid #6e5a36;border-radius:14px;overflow:hidden;background:#10283f}
+.folder>summary{padding:13px;font-weight:800;color:#ffe08a;cursor:pointer;list-style:none}
+.folder>summary::-webkit-details-marker{display:none}.folder>summary::after{content:'▸';float:right}.folder[open]>summary::after{content:'▾'}
+.folder>button,.folder>.folder{width:calc(100% - 16px);margin:0 8px 8px}
+nav button{font-size:13px!important}
 </style>
 </head>
 <body>
@@ -476,7 +481,7 @@ function art(m){
   return `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(name(m))}"><defs><radialGradient id="${grad}" cx=".32" cy=".22" r=".9"><stop stop-color="#fff" stop-opacity=".75"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="#17111e"/></radialGradient></defs>${glow}<ellipse cx="60" cy="112" rx="42" ry="5" fill="#000" opacity=".35"/><g transform="translate(60 62) scale(${size}) translate(-60 -62)">${body}${extras}${stageFx}${crown}${aura}</g></svg>`;
 }
 
-// легендарные звери: 1 к 150 диких встреч
+// легендарные звери: 1 к 5000 диких встреч
 const LEG = 'deer|#e0b02a|трава|Златик,Златорожек,Златорог,Солнцерог;lion|#f08a2c|огонь|Искролёвик,Гривозар,Пламелев,Царь-Лев;leviathan|#2f8fd0|вода|Мальгрот,Змееплав,Левиафан,Владыка Глубин;griffin|#8fbf6a|трава|Грифёнок,Ветрокрыл,Грифон,Небесный Страж';
 LEG.split(';').forEach(r=>{ const [id,c,t,n]=r.split('|'); DEX[id]={n:n.split(','),c,t,leg:true}; MOVES[id]=t==='огонь'?['Коготь','Золотое пламя','Солнечный рык','Гнев светила']:t==='вода'?['Удар хвостом','Приливная волна','Бездонный вихрь','Потоп']:['Копыто','Золотой лист','Вихрь рощи','Благословение леса']; });
 const LEGENDS = Object.keys(DEX).filter(k=>DEX[k].leg);
@@ -603,7 +608,7 @@ function dexView(){
   return `<h2>Бестиарий ${got}/${all.length}</h2>` + [4,8,12].map(n=>btn(`Награда за ${n} семейств: ${n*100} золота`,`take('dex${n}',{gold:${n*100}})`,got<n||save.claimed['dex'+n])).join('')
   + all.map(id=>{ const d=DEX[id], c=save.dex[id], v=save.seen[id];
     const where = Object.values(LOC).filter(L=>L.wild.includes(id)).map(L=>L.n).join(', ');
-    return `<div class="mon dex ${c?'got':'no'}">${art({id,lvl:1,r:0})}<div><b class="${goldCls(id)}">${v||c?d.n[0]:d.leg?'??? (легендарный)':'???'}</b><br><small>${v||c ? `${d.t}${id==='bat'?', только ночью':id==='drake'?', только днём':''}<br>Обитает: ${d.leg?'любая дикая локация, шанс 1 к 150':d.hint||where}<br>Встреч: ${v||0}, поймано: ${c||0}` : 'Ещё не встречен'}${c?`<span class="forms">${[1,...evo(id)].map(l=>art({id,lvl:l})).join('')}</span>Стадии: ${d.n.map((n,i)=>n+' (с '+[1,...evo(id)][i]+' ур.)').join(', ')}<br>Атаки: ${MOVES[id].join(', ')}<br>Редкости: обычный — ультраредкий`:''}</small></div></div>`; }).join('');
+    return `<div class="mon dex ${c?'got':'no'}">${art({id,lvl:1,r:0})}<div><b class="${goldCls(id)}">${v||c?d.n[0]:d.leg?'??? (легендарный)':'???'}</b><br><small>${v||c ? `${d.t}${id==='bat'?', только ночью':id==='drake'?', только днём':''}<br>Обитает: ${d.leg?'любая дикая локация, шанс 1 к 5000':d.hint||where}<br>Встреч: ${v||0}, поймано: ${c||0}` : 'Ещё не встречен'}${c?`<span class="forms">${[1,...evo(id)].map(l=>art({id,lvl:l})).join('')}</span>Стадии: ${d.n.map((n,i)=>n+' (с '+[1,...evo(id)][i]+' ур.)').join(', ')}<br>Атаки: ${MOVES[id].join(', ')}<br>Редкости: обычный — ультраредкий`:''}</small></div></div>`; }).join('');
 }
 const give2 = r => { for(const k in r) k in save.gear ? save.gear[k]+=r[k] : save[k]+=r[k]; };
 function take(key,r){ if(save.claimed[key]) return; save.claimed[key]=1; give2(r); msg='🎁 Награда получена!'; store(); render(); }
@@ -733,7 +738,7 @@ function search(){
   if(me().hp<=0){ msg='Зверь без сил. Сходите к медсестре.'; return render(); }
   const L = LOC[save.loc], ids = L.wild.filter(appears);
   foe = make(ids[rnd(0,ids.length-1)], rnd(L.lvl, maxLvl(L)));
-  if(rnd(1,150)===1){ foe=make(LEGENDS[rnd(0,LEGENDS.length-1)],foe.lvl); }
+  if(rnd(1,5000)===1){ foe=make(LEGENDS[rnd(0,LEGENDS.length-1)],foe.lvl); }
   foe.r = DEX[foe.id].leg ? 4 : wx()===2 ? Math.max(rarity(),rarity()) : rarity(); save.seen[foe.id]=(save.seen[foe.id]||0)+1; foe.hp = maxHp(foe); msg = `Появился дикий ${name(foe)}! ${badge(foe)}`; render();
 }
 function levelUp(m){
@@ -1058,6 +1063,54 @@ render=function(){
     for(const f of F){ f.y+=f.r*.0004; f.p+=.01; if(f.y>1){ f.y=-.01; f.x=Math.random(); } x.beginPath(); x.arc(f.x*c.width+Math.sin(f.p)*14,f.y*c.height,f.r,0,7); x.fill(); }
     requestAnimationFrame(fall); })();
 })();
+// === меньше кнопок: папки и подпапки ===
+TUT.forEach(t=>{ if(t[0]==='Бой') t[1]='В диких локациях звери нападают сами, пока включён режим нападения (папка «Охота»). Выберите атаку.'; });
+const opened = new Set(['moves']);
+function folder(id,title,items){
+  if(!items.length) return null;
+  const d=document.createElement('details'); d.className='folder'; d.open=opened.has(id);
+  d.innerHTML=`<summary>${title}</summary>`; d.append(...items);
+  d.addEventListener('toggle',()=>d.open?opened.add(id):opened.delete(id)); return d;
+}
+const EXPLORE_CD=3e5;
+const expLeft=()=>Math.max(0,(save.exp?.[save.loc]||0)+EXPLORE_CD-Date.now());
+const explore0=explore;
+explore=function(){
+  if(expLeft()){ msg=`Здесь всё осмотрено. Ещё ${Math.ceil(expLeft()/6e4)} мин.`; return render(); }
+  (save.exp??={})[save.loc]=Date.now(); searched=0; explore0(); store(); render();
+};
+const render4=render;
+render=function(){
+  if(save && !save.ag1){ save.aggro=true; save.ag1=1; store(); }
+  render4(); if(!save || foe || typeof document==='undefined') return;
+  nav.innerHTML=btn('🗺️ Мир',"go('home')")+btn('🐾 Команда',"go('team')")+btn('☰ Меню',"go('menu')");
+  nav.style.display='flex';
+  const all=()=>[...app.querySelectorAll('button')];
+  const pick=re=>all().filter(b=>re.test(b.getAttribute('onclick')||''));
+  const add=(...f)=>app.append(...f.filter(Boolean));
+  if(screen==='home'){
+    pick(/^(search|follow)\(|go\('(dex|bag|quests)'\)/).forEach(b=>b.remove());
+    const moves=pick(/^walk\(/), town=pick(/go\('(nurse|shop|gym|board)'\)/), hunt=all().filter(b=>/^(👑|💀)/u.test(b.textContent)||/^(toggleAggro|explore|lairStart|boss|chief)\(|go\('gym'\)/.test(b.getAttribute('onclick')||''));
+    const ex=pick(/^explore\(/)[0];
+    if(ex && expLeft()){ ex.disabled=true; ex.textContent=`🔍 Осмотреться: через ${Math.ceil(expLeft()/6e4)} мин`; }
+    const isTown=!LOC[save.loc].wild.length;
+    add(folder('moves','🧭 Переходы',moves), isTown?folder('town','🏘️ Город',town):folder('hunt','🌿 Охота',hunt));
+    [...app.querySelectorAll('h3')].filter(h=>h.textContent==='Переходы').forEach(h=>h.remove());
+    app.querySelectorAll('.moves').forEach(m=>{ if(!m.children.length) m.remove(); });
+  }
+  if(screen==='menu'){
+    const b=(t,s)=>{ const x=document.createElement('button'); x.textContent=t; x.onclick=()=>go(s); return x; };
+    const tut=document.createElement('button'); tut.textContent='🎓 Обучение'; tut.onclick=tutStart;
+    const keep=app.querySelector('.tut');
+    app.innerHTML='<h2>Меню</h2>'; if(keep) app.prepend(keep);
+    add(folder('m-me','👤 Охотник',[b('Профиль','profile'),b('Достижения','ach'),b('Репутация','rep'),b('Значки и арены','gym')]),
+      folder('m-pet','🐾 Звери и вещи',[b('Бестиарий','dex'),b('Инвентарь','bag'),b('Снаряжение','gear'),b('Инкубатор','egg')]),
+      folder('m-q','📜 Задания',[
+        folder('q-story','📖 История',[b('Сюжет','story'),b('Хроники мира','lore'),b('Поручения','side')]),
+        folder('q-day','📅 Повседневные',[b('Ежедневные и еженедельные','daily'),b('Квесты и заказы','quests'),b('Квесты на добычу','xq')])]),
+      folder('m-etc','⚙️ Прочее',[b('Кто в игре','online'),tut]));
+  }
+};
 render();
 setInterval(tick,1000);
 </script>
